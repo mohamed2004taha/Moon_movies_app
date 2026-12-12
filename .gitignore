@@ -1,4 +1,11 @@
 # Miscellaneous
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.pem
+key.properties
 *.class
 *.log
 *.pyc

@@ -1,0 +1,251 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MOON ONLINE — Movie Details</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'midnight-navy': '#212131',
+        'pure-white': '#FFFFFF',
+        'deep-cobalt': '#0B4BC7',
+        'electric-cyan': '#02B4D3',
+        'primary-surface': '#292B3D',
+        'secondary-surface': '#303247',
+        'secondary-text': '#A9ADBF',
+        'muted-text': '#777E96',
+        'subtle-border': '#414358',
+        'primary': '#0B4BC7',
+        'on-primary': '#FFFFFF',
+        'secondary': '#02B4D3',
+        'on-secondary': '#121826',
+        'surface': '#212131',
+        'on-surface': '#FFFFFF',
+        'surface-container': '#292B3D',
+        'on-surface-container': '#FFFFFF',
+        'surface-container-high': '#303247',
+        'on-surface-container-high': '#FFFFFF',
+        'on-surface-variant': '#A9ADBF',
+        'outline': '#414358',
+        'outline-variant': '#777E96',
+        'error': '#E85D68',
+        'on-error': '#1A1014',
+        'success': '#35B88B',
+        'on-success': '#0F1C18',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '28px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Manrope"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '800' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '180ms',
+        'surface-enter': '280ms',
+        'hero-transition': '320ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'hero-transition': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'hero-transition': 'cubic-bezier(0.4, 0, 0.2, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-surface flex flex-col relative pb-24" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Upper Backdrop Artwork + Contextual Navigation Controls -->
+    <header class="relative w-full h-64 bg-surface-container-high overflow-hidden">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrCw_TFnKfcunzq2zXpwyEbbQEIjZIoCY8u39BFiicFiC3CBCvGE8iZH9nr8Q-gDqI6RHgANdp5LxiOxTq-_NMYreQs4Wheq1dj39QE_CxM3Bo5YmnGlisK-J7f92XdOqj9nZY7ZNp-huncct6s6WHXeZuR91WjNUNtRipxaGICpka_mivKxKTCuuLngGxyio9DGKyz0SMXoCYkDOKBEF9Z2swSKYxzZcHCRQPXu7KWRvZz5bBaeMdo85fm4o4j3PUuFAw" alt="Orbital Horizon backdrop" class="w-full h-full object-cover">
+      <div class="absolute inset-0 bg-gradient-to-t from-surface via-surface/35 to-surface/60"></div>
+
+      <!-- Top Bar: Back + Favorite -->
+      <div class="absolute top-4 left-4 right-4 flex items-center justify-between z-10">
+        <a href="../home/Home.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Go back" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container text-on-surface border border-outline hover:bg-surface-container-high transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cyan">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        </a>
+
+        <button id="favorite-toggle" type="button" data-component-id="button-icon-favorite-active" data-component-type="button" data-component-variant="icon" aria-label="Toggle favorite" aria-pressed="false" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container text-on-surface border border-outline transition-transform duration-state-change active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cyan">
+          <span id="favorite-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">favorite</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Movie Information -->
+    <main class="flex-1 px-gutter-lg -mt-14 relative z-10 flex flex-col gap-6">
+
+      <!-- Hero Poster + Title & Core Metadata -->
+      <section class="flex items-end gap-4">
+        <div class="w-28 aspect-[2/3] rounded-lg overflow-hidden border border-outline shadow-xl bg-surface-container shrink-0">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrDqmEdqTA6XZPwmsHlgleM83Q-s4OmJ4fmhFED3ksQ9dOXHxkvjMTFv4l8V9BBrFD8n1_nxtKcTrQ3Y3pH47XnHL4vRqGesjXnpwnGvJm1G9lDT4nrWgorE7vJpy8Fqvlt7ZVIej4oRkmychVkrBOejzNcl2-UYiCJJ07IpinNTCpwe_FxK97SRBpN2Mx-MWmYkBUXykZH_wUuqKiB5IWj7PfJQyK4j7L8k-LI2PHkHLVY2b1Vp7LIREr23E-vGCHg" alt="Orbital Horizon poster" class="w-full h-full object-cover">
+        </div>
+
+        <div class="flex-1 min-w-0 flex flex-col gap-2 pb-1">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface leading-tight text-balance">
+            Orbital Horizon
+          </h1>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-container-high border border-outline text-on-surface font-mono text-label-md tabular-nums">
+              <span class="material-symbols-outlined text-[14px] text-electric-cyan" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+              <span data-design-text-token="label-md">8.4</span>
+            </span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">2025</span>
+            <span class="text-on-surface-variant" aria-hidden="true">·</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">2h 18m</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Genre Tags -->
+      <section aria-label="Genres" class="flex flex-wrap items-center gap-2">
+        <span data-component-id="chip-action" data-component-type="chip" data-component-variant="action" class="inline-flex items-center px-3 py-1 rounded-full bg-surface-container-high text-on-surface-variant border border-outline font-label text-label-md">
+          <span data-design-text-token="label-md">Sci-Fi</span>
+        </span>
+        <span data-component-id="chip-action" data-component-type="chip" data-component-variant="action" class="inline-flex items-center px-3 py-1 rounded-full bg-surface-container-high text-on-surface-variant border border-outline font-label text-label-md">
+          <span data-design-text-token="label-md">Thriller</span>
+        </span>
+        <span data-component-id="chip-action" data-component-type="chip" data-component-variant="action" class="inline-flex items-center px-3 py-1 rounded-full bg-surface-container-high text-on-surface-variant border border-outline font-label text-label-md">
+          <span data-design-text-token="label-md">Adventure</span>
+        </span>
+      </section>
+
+      <!-- Overview -->
+      <section aria-label="Overview" class="flex flex-col gap-2">
+        <h2 data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">Overview</h2>
+        <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-variant text-pretty max-w-prose">
+          When an automated deep-space probe transmits a structured acoustic pattern from the outer rings of Kepler-442, mission commander Elena Vance leads a four-person crew on a one-way orbital intercept. What they find inside the ice rings challenges every assumption about human exploration.
+        </p>
+      </section>
+
+      <!-- Additional TMDB Metadata -->
+      <section aria-label="Movie details" class="grid grid-cols-2 gap-3">
+        <div class="p-3.5 rounded-DEFAULT bg-surface-container border border-outline flex flex-col gap-1">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Release Date</span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">Nov 14, 2025</span>
+        </div>
+        <div class="p-3.5 rounded-DEFAULT bg-surface-container border border-outline flex flex-col gap-1">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Original Language</span>
+          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">English</span>
+        </div>
+        <div class="p-3.5 rounded-DEFAULT bg-surface-container border border-outline flex flex-col gap-1">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Vote Count</span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">4,280</span>
+        </div>
+        <div class="p-3.5 rounded-DEFAULT bg-surface-container border border-outline flex flex-col gap-1">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Status</span>
+          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Released</span>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Sticky Watchlist Action Bar -->
+    <div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-30 bg-surface-container border-t border-outline px-gutter-lg py-3">
+      <button id="watchlist-toggle" type="button" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-DEFAULT bg-deep-cobalt border border-electric-cyan/40 text-pure-white font-label text-label-lg shadow-lg shadow-deep-cobalt/25 hover:opacity-95 active:scale-[0.98] transition-transform duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-cyan">
+        <span id="watchlist-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">bookmark_add</span>
+        <span id="watchlist-label" data-design-text-token="label-lg">Add to Watchlist</span>
+      </button>
+    </div>
+
+    <!-- Flutter SnackBar Feedback -->
+    <div id="details-snackbar" hidden role="status" class="fixed bottom-20 left-1/2 -translate-x-1/2 w-[calc(100%-32px)] max-w-[358px] z-40 px-4 py-3 rounded-DEFAULT bg-surface-container-high border border-outline shadow-xl flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="material-symbols-outlined text-[18px] text-success" aria-hidden="true">check_circle</span>
+        <span id="snackbar-text" data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Added to My Watchlist</span>
+      </div>
+      <a href="../watchlist/Watchlist.html" data-design-text-token="label-md" class="font-label text-label-md text-electric-cyan shrink-0">View</a>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      var favBtn = document.getElementById('favorite-toggle');
+      var favIcon = document.getElementById('favorite-icon');
+      var isFav = false;
+      favBtn.addEventListener('click', function () {
+        isFav = !isFav;
+        favBtn.setAttribute('aria-pressed', String(isFav));
+        favBtn.classList.toggle('text-electric-cyan', isFav);
+        favBtn.classList.toggle('border-electric-cyan/50', isFav);
+        favBtn.classList.toggle('text-on-surface', !isFav);
+        favIcon.style.fontVariationSettings = isFav ? "'FILL' 1" : "'FILL' 0";
+      });
+
+      var wlBtn = document.getElementById('watchlist-toggle');
+      var wlIcon = document.getElementById('watchlist-icon');
+      var wlLabel = document.getElementById('watchlist-label');
+      var snackbar = document.getElementById('details-snackbar');
+      var snackbarText = document.getElementById('snackbar-text');
+      var inWatchlist = false;
+      var timer;
+
+      wlBtn.addEventListener('click', function () {
+        inWatchlist = !inWatchlist;
+        wlIcon.textContent = inWatchlist ? 'bookmark_added' : 'bookmark_add';
+        wlLabel.textContent = inWatchlist ? 'In Watchlist' : 'Add to Watchlist';
+        wlBtn.classList.toggle('bg-surface-container-high', inWatchlist);
+        wlBtn.classList.toggle('border-success', inWatchlist);
+        wlBtn.classList.toggle('bg-deep-cobalt', !inWatchlist);
+        wlBtn.classList.toggle('border-electric-cyan/40', !inWatchlist);
+
+        snackbarText.textContent = inWatchlist ? 'Added to My Watchlist' : 'Removed from My Watchlist';
+        snackbar.hidden = false;
+        clearTimeout(timer);
+        timer = setTimeout(function () { snackbar.hidden = true; }, 3000);
+      });
+    })();
+  </script>
+
+
+</body></html>
