@@ -18,16 +18,16 @@ class MovieGrid extends StatelessWidget {
         spacing: 12,
         runSpacing: 12,
         children: [
-          for (final m in movies)
+          for (final movie in movies)
             SizedBox(
               width: width,
               child: MoviePosterCard(
-                title: m.title,
-                rating: m.rating,
-                releaseYear: m.year,
-                genre: showGenre ? m.genres.firstOrNull : null,
-                posterImage: movieImage(m.poster),
-                onTap: () => open(m),
+                title: movie.title,
+                rating: movie.rating,
+                releaseYear: movie.year,
+                genre: showGenre ? movie.genres.firstOrNull : null,
+                posterImage: movieImage(movie.poster),
+                onTap: () => open(movie),
               ),
             ),
         ],

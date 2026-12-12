@@ -26,7 +26,9 @@ class MovieDetailsScreen extends StatefulWidget {
 }
 
 class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
-  late bool saved = widget.saved, favorite = widget.favorite;
+  late bool saved = widget.saved;
+  late bool favorite = widget.favorite;
+
   void toggleSaved() {
     setState(() => saved = !saved);
     widget.onSave(saved);
@@ -58,13 +60,13 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final m = widget.movie;
+    final movie = widget.movie;
     final type = Theme.of(context).textTheme;
     final facts = {
-      'Release Date': m.releaseDate,
-      'Original Language': m.language,
-      'Vote Count': m.votes,
-      'Status': m.status,
+      'Release Date': movie.releaseDate,
+      'Original Language': movie.language,
+      'Vote Count': movie.votes,
+      'Status': movie.status,
     };
     return Scaffold(
       body: Center(
@@ -78,7 +80,7 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
                   SizedBox(
                     height: 256,
                     width: double.infinity,
-                    child: artwork(m.backdrop ?? m.poster),
+                    child: artwork(movie.coverImage),
                   ),
                   const SizedBox(
                     height: 256,
@@ -132,7 +134,7 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
                           height: 168,
                           child: Card(
                             clipBehavior: Clip.antiAlias,
-                            child: artwork(m.poster),
+                            child: artwork(movie.poster),
                           ),
                         ),
                         const SizedBox(width: 16),
@@ -141,10 +143,10 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             spacing: 10,
                             children: [
-                              Text(m.title, style: type.headlineLarge),
-                              MovieRatingChip(rating: m.rating),
+                              Text(movie.title, style: type.headlineLarge),
+                              MovieRatingChip(rating: movie.rating),
                               Text(
-                                '${m.year} · ${m.runtime}',
+                                movie.yearAndRuntime,
                                 style: AppTypography.metadata,
                               ),
                             ],
@@ -162,12 +164,14 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
                   children: [
                     Wrap(
                       spacing: 8,
-                      children: [for (final g in m.genres) GenreChip(label: g)],
+                      children: [
+                        for (final g in movie.genres) GenreChip(label: g),
+                      ],
                     ),
                     const SizedBox(height: 20),
                     Text('Overview', style: type.titleLarge),
                     const SizedBox(height: 8),
-                    Text(m.overview, style: type.bodyLarge),
+                    Text(movie.overview, style: type.bodyLarge),
                     const SizedBox(height: 24),
                     LayoutBuilder(
                       builder: (context, box) => Wrap(

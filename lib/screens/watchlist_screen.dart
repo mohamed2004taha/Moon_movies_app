@@ -42,12 +42,12 @@ class WatchlistScreen extends StatelessWidget {
       itemCount: movies.length,
       separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
-        final m = movies[index];
+        final movie = movies[index];
         return Card(
-          key: ValueKey(m.id),
+          key: ValueKey(movie.id),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: () => open(m),
+            onTap: () => open(movie),
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Row(
@@ -57,7 +57,7 @@ class WatchlistScreen extends StatelessWidget {
                     height: 114,
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(8),
-                      child: artwork(m.poster),
+                      child: artwork(movie.poster),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -67,23 +67,23 @@ class WatchlistScreen extends StatelessWidget {
                       spacing: 6,
                       children: [
                         Text(
-                          m.title,
+                          movie.title,
                           style: Theme.of(context).textTheme.titleMedium,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        MovieRatingChip(rating: m.rating),
+                        MovieRatingChip(rating: movie.rating),
                         Text(
-                          [m.year, ...m.genres.take(1)].join(' · '),
+                          [movie.year, ...movie.genres.take(1)].join(' · '),
                           style: AppTypography.metadata,
                         ),
-                        Text(m.runtime, style: AppTypography.metadata),
+                        Text(movie.runtime, style: AppTypography.metadata),
                       ],
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Remove ${m.title}',
-                    onPressed: () => remove(m),
+                    tooltip: 'Remove ${movie.title}',
+                    onPressed: () => remove(movie),
                     icon: const Icon(
                       Icons.bookmark_remove_outlined,
                       color: AppColors.cyan,

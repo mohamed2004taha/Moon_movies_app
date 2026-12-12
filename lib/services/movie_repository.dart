@@ -80,10 +80,10 @@ class DemoMovieRepository implements MovieRepository {
   );
 
   @override
-  Future<List<Movie>> search(String title) async => movies
-      .where(
-        (movie) =>
-            movie.title.toLowerCase().contains(title.trim().toLowerCase()),
-      )
-      .toList();
+  Future<List<Movie>> search(String title) async {
+    final query = title.trim().toLowerCase();
+    return movies
+        .where((movie) => movie.title.toLowerCase().contains(query))
+        .toList();
+  }
 }

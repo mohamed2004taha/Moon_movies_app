@@ -58,7 +58,7 @@ class _HomeScreenState extends State<HomeScreen> {
         return const LoadingState(title: 'Loading movies...');
       }
       final data = snapshot.requireData;
-      final movie = data.featured;
+      final featured = data.featured;
       final type = Theme.of(context).textTheme;
       return ListView(
         padding: const EdgeInsets.all(16),
@@ -66,7 +66,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Card(
             clipBehavior: Clip.antiAlias,
             child: InkWell(
-              onTap: () => widget.open(movie),
+              onTap: () => widget.open(featured),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -75,7 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        artwork(movie.backdrop ?? movie.poster),
+                        artwork(featured.coverImage),
                         Positioned(
                           top: 12,
                           left: 12,
@@ -101,7 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         Positioned(
                           top: 12,
                           right: 12,
-                          child: MovieRatingChip(rating: movie.rating),
+                          child: MovieRatingChip(rating: featured.rating),
                         ),
                       ],
                     ),
@@ -111,15 +111,15 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(movie.title, style: type.titleLarge),
+                        Text(featured.title, style: type.titleLarge),
                         const SizedBox(height: 4),
                         Text(
-                          '${movie.year} · ${movie.runtime}',
+                          featured.yearAndRuntime,
                           style: AppTypography.metadata,
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          movie.summary ?? movie.overview,
+                          featured.summary ?? featured.overview,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: type.bodyMedium,
@@ -128,7 +128,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         SizedBox(
                           width: double.infinity,
                           child: FilledButton.icon(
-                            onPressed: () => widget.open(movie),
+                            onPressed: () => widget.open(featured),
                             iconAlignment: IconAlignment.end,
                             icon: const Icon(Icons.arrow_forward, size: 20),
                             label: const Text('View Details'),
@@ -148,15 +148,15 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Row(
               spacing: 12,
               children: [
-                for (final m in data.trending)
+                for (final movie in data.trending)
                   SizedBox(
                     width: 144,
                     child: MoviePosterCard(
-                      title: m.title,
-                      rating: m.rating,
-                      releaseYear: m.year,
-                      posterImage: movieImage(m.poster),
-                      onTap: () => widget.open(m),
+                      title: movie.title,
+                      rating: movie.rating,
+                      releaseYear: movie.year,
+                      posterImage: movieImage(movie.poster),
+                      onTap: () => widget.open(movie),
                     ),
                   ),
               ],

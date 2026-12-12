@@ -15,19 +15,24 @@ class Movie {
     required this.poster,
     this.backdrop,
   });
-  final String id,
-      title,
-      year,
-      runtime,
-      overview,
-      releaseDate,
-      votes,
-      language,
-      status,
-      poster;
-  final String? summary, backdrop;
+
+  final String id;
+  final String title;
+  final String year;
+  final String runtime;
+  final String overview;
+  final String releaseDate;
+  final String votes;
+  final String language;
+  final String status;
+  final String poster;
+  final String? summary;
+  final String? backdrop;
   final List<String> genres;
   final double rating;
+
+  String get coverImage => backdrop ?? poster;
+  String get yearAndRuntime => '$year · $runtime';
 }
 
 typedef MovieFeed = ({
