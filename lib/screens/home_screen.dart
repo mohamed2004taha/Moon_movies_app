@@ -19,7 +19,7 @@ class HomeScreen extends StatefulWidget {
   });
   final MovieRepository repository;
   final ValueChanged<Movie> open;
-  final ValueChanged<List<Movie>> seeAll;
+  final ValueChanged<MovieCollection> seeAll;
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -27,13 +27,13 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   Future<MovieFeed>? feed;
 
-  Widget heading(String title, List<Movie> movies) => Row(
+  Widget heading(String title, MovieCollection collection) => Row(
     children: [
       Expanded(
         child: Text(title, style: Theme.of(context).textTheme.titleLarge),
       ),
       TextButton(
-        onPressed: () => widget.seeAll(movies),
+        onPressed: () => widget.seeAll(collection),
         child: const Text('See All', style: TextStyle(color: AppColors.cyan)),
       ),
     ],
@@ -142,7 +142,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          heading('Trending Now', data.trending),
+          heading('Trending Now', MovieCollection.trending),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -163,7 +163,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          heading('Popular Movies', data.popular),
+          heading('Popular Movies', MovieCollection.popular),
           MovieGrid(data.popular, widget.open, showGenre: true),
         ],
       );

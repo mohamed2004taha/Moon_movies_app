@@ -6,6 +6,7 @@ import 'screens/movie_details_screen.dart';
 import 'screens/search_screen.dart';
 import 'screens/watchlist_screen.dart';
 import 'screens/welcome_screen.dart';
+import 'services/library_store.dart';
 import 'services/movie_repository.dart';
 import 'theme/app_assets.dart';
 import 'theme/app_colors.dart';
@@ -14,10 +15,12 @@ import 'theme/app_theme.dart';
 class MoonMoviesApp extends StatelessWidget {
   const MoonMoviesApp({
     this.repository = const DemoMovieRepository(),
+    this.store = const MemoryLibraryStore(),
     super.key,
   });
 
   final MovieRepository repository;
+  final LibraryStore store;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -27,7 +30,7 @@ class MoonMoviesApp extends StatelessWidget {
     home: Builder(
       builder: (context) => WelcomeScreen(
         onStart: () => Navigator.of(context).pushReplacement(
-          MaterialPageRoute<void>(builder: (_) => _Library(repository)),
+          MaterialPageRoute<void>(builder: (_) => _Library(repository, store)),
         ),
       ),
     ),
@@ -44,8 +47,9 @@ enum _Tab {
 }
 
 class _Library extends StatefulWidget {
-  const _Library(this.repository);
+  const _Library(this.repository, this.store);
   final MovieRepository repository;
+  final LibraryStore store;
 
   @override
   State<_Library> createState() => _LibraryState();
@@ -56,6 +60,42 @@ class _LibraryState extends State<_Library> {
   final saved = <Movie>[];
   final favorites = <String>{};
   final searchKey = GlobalKey<SearchScreenState>();
+
+  @override
+  void initState() {
+    super.initState();
+    restore();
+  }
+
+  /// False until saved movies are loaded, so an early save cannot
+  /// overwrite them.
+  var restored = false;
+
+  Future<void> restore() async {
+    SavedLibrary? library;
+    try {
+      library = await widget.store.load();
+    } on Object {
+      library = null;
+    }
+    if (!mounted) return;
+    final changedBeforeLoad = saved.isNotEmpty || favorites.isNotEmpty;
+    setState(() {
+      restored = true;
+      for (final movie in library?.watchlist ?? const <Movie>[]) {
+        if (!isSaved(movie)) saved.add(movie);
+      }
+      favorites.addAll(library?.favorites ?? const {});
+    });
+    if (changedBeforeLoad) persist();
+  }
+
+  void persist() {
+    if (!restored) return;
+    widget.store
+        .save((watchlist: List.of(saved), favorites: Set.of(favorites)))
+        .catchError((Object _) {});
+  }
 
   void selectTab(_Tab tab) {
     FocusScope.of(context).unfocus();
@@ -70,6 +110,7 @@ class _LibraryState extends State<_Library> {
       saved.removeWhere((item) => item.id == movie.id);
       if (shouldSave) saved.insert(0, movie);
     });
+    persist();
   }
 
   void updateFavorite(String id, bool isFavorite) {
@@ -78,6 +119,7 @@ class _LibraryState extends State<_Library> {
     } else {
       favorites.remove(id);
     }
+    persist();
   }
 
   void removeFromWatchlist(Movie movie) {
@@ -85,6 +127,7 @@ class _LibraryState extends State<_Library> {
     if (index == -1) return;
 
     setState(() => saved.removeAt(index));
+    persist();
     ScaffoldMessenger.of(context)
       ..removeCurrentSnackBar()
       ..showSnackBar(
@@ -97,6 +140,7 @@ class _LibraryState extends State<_Library> {
                 setState(
                   () => saved.insert(index.clamp(0, saved.length), movie),
                 );
+                persist();
               }
             },
           ),
@@ -168,8 +212,8 @@ class _LibraryState extends State<_Library> {
             HomeScreen(
               repository: widget.repository,
               open: openDetails,
-              seeAll: (movies) {
-                searchKey.currentState?.showCollection(movies);
+              seeAll: (collection) {
+                searchKey.currentState?.showCollection(collection);
                 selectTab(_Tab.search);
               },
             ),

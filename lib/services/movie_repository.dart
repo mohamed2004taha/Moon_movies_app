@@ -1,8 +1,15 @@
 import '../models/movie.dart';
 
+enum MovieCollection { trending, popular }
+
 abstract interface class MovieRepository {
   Future<MovieFeed> discover();
+
+  /// Movies whose title contains [title]. A blank title browses the catalog.
   Future<List<Movie>> search(String title);
+
+  /// The full list behind a Home section's See All.
+  Future<List<Movie>> collection(MovieCollection collection);
 }
 
 class DemoMovieRepository implements MovieRepository {
@@ -78,6 +85,15 @@ class DemoMovieRepository implements MovieRepository {
     trending: movies.sublist(1, 4),
     popular: [movies.last, movies.first],
   );
+
+  @override
+  Future<List<Movie>> collection(MovieCollection collection) async {
+    final feed = await discover();
+    return switch (collection) {
+      MovieCollection.trending => feed.trending,
+      MovieCollection.popular => feed.popular,
+    };
+  }
 
   @override
   Future<List<Movie>> search(String title) async {

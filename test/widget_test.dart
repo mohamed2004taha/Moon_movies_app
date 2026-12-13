@@ -2,7 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:moon_app/app.dart';
 import 'package:moon_app/models/movie.dart';
+import 'package:moon_app/services/library_store.dart';
 import 'package:moon_app/services/movie_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class RetryRepository extends DemoMovieRepository {
   bool failFeed = true, failSearch = true;
@@ -36,11 +38,12 @@ void main() {
   Future<void> start(
     WidgetTester t, {
     MovieRepository repository = const DemoMovieRepository(),
+    LibraryStore store = const MemoryLibraryStore(),
     Size size = const Size(390, 844),
   }) async {
     await t.binding.setSurfaceSize(size);
     addTearDown(() => t.binding.setSurfaceSize(null));
-    await t.pumpWidget(MoonMoviesApp(repository: repository));
+    await t.pumpWidget(MoonMoviesApp(repository: repository, store: store));
     await tap(t, find.text('Get Started'));
     expect(find.text('Discover Movies'), findsOneWidget);
   }
@@ -102,5 +105,20 @@ void main() {
     expect(find.text('Search failed'), findsOneWidget);
     await tap(t, find.text('Retry'));
     expect(find.text('Emerald Valley'), findsOneWidget);
+  });
+
+  testWidgets('Watchlist and favorites survive a restart', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    await start(t, store: const DeviceLibraryStore());
+    await tap(t, find.text('View Details'));
+    await tap(t, find.byTooltip('Add favorite'));
+    await tap(t, find.text('Add to Watchlist'));
+
+    await t.pumpWidget(const SizedBox());
+    await start(t, store: const DeviceLibraryStore());
+    await tap(t, find.text('Watchlist'));
+    expect(find.text('1 saved'), findsOneWidget);
+    await tap(t, find.text('Orbital Horizon'));
+    expect(find.byTooltip('Remove favorite'), findsOneWidget);
   });
 }

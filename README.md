@@ -18,14 +18,20 @@ flutter analyze
 flutter test
 ```
 
-## Backend integration
+## Backend
 
-The app uses five sample movies and bundled artwork. Favorites and the watchlist reset when the session ends. No API key is needed for the demo.
+The [Moon API server](server/README.md) serves real movies from TMDB. Start it, then run the app with its address:
 
-- [Repository interface and demo data](lib/services/movie_repository.dart)
-- [Movie model](lib/models/movie.dart)
-- [Proposed OpenAPI contract](docs/moon-api.openapi.json)
-- [Backend implementation notes](docs/backend-brief.md)
+```sh
+flutter run -d chrome --dart-define=MOON_API_URL=http://localhost:8080/v1
+```
+
+Without `MOON_API_URL` the app uses five sample movies and bundled artwork, and needs no API key. The watchlist and favorites are saved on the device in both modes.
+
+- [Server setup and endpoints](server/README.md)
+- [API contract](docs/moon-api.openapi.json)
+- [API client](lib/services/api_movie_repository.dart) and [demo data](lib/services/movie_repository.dart)
+- [Saved watchlist and favorites](lib/services/library_store.dart)
 - [Frontend handoff and artwork credits](docs/frontend-handoff.md)
 
-The API contract is a draft. The team still needs to agree on the base URL and whether saved movies should sync across devices.
+Syncing saved movies across devices needs sign-in and is not built yet.

@@ -1,0 +1,16 @@
+name: moon_server
+description: Moon Movies API server. Serves the /v1 catalog contract from TMDB.
+publish_to: 'none'
+version: 1.0.0
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  http: ^1.2.0
+  shelf: ^1.4.0
+  shelf_router: ^1.1.0
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.0

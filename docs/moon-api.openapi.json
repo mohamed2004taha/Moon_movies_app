@@ -2,13 +2,13 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Moon Movies API",
-    "version": "0.1.0",
-    "description": "Proposed contract for review. No live backend. The server and artwork URLs are placeholders. Public catalog first. Optional sync requires separate agreement on identity and token issuance."
+    "version": "1.0.0",
+    "description": "Moon Movies catalog API, implemented in server/ on top of TMDB. Account sync (/me) is not implemented yet; the app keeps the watchlist and favorites on the device."
   },
   "servers": [
     {
-      "url": "https://api.example.com/v1",
-      "description": "Replace with the backend base URL"
+      "url": "http://localhost:8080/v1",
+      "description": "Local server (see server/README.md)"
     }
   ],
   "paths": {
@@ -740,7 +740,8 @@
           "id": {
             "type": "string",
             "minLength": 1,
-            "pattern": "^[A-Za-z0-9_-]+$"
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "description": "TMDB movie ID as a string."
           },
           "title": {
             "type": "string",
@@ -782,11 +783,15 @@
           },
           "releaseDate": {
             "type": "string",
-            "format": "date"
+            "format": "date",
+            "nullable": true,
+            "description": "Null when TMDB has no release date yet."
           },
           "runtimeMinutes": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "nullable": true,
+            "description": "Null when TMDB has no runtime yet."
           },
           "originalLanguage": {
             "type": "string",
@@ -809,8 +814,6 @@
           "overview",
           "genres",
           "rating",
-          "releaseDate",
-          "runtimeMinutes",
           "originalLanguage",
           "voteCount",
           "status"

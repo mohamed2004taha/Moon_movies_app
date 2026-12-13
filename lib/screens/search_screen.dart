@@ -22,6 +22,7 @@ class SearchScreenState extends State<SearchScreen> {
   final scroll = ScrollController();
   String query = '';
   bool invalid = false;
+  MovieCollection? collection;
   Future<List<Movie>>? results;
 
   @override
@@ -32,19 +33,25 @@ class SearchScreenState extends State<SearchScreen> {
     super.dispose();
   }
 
-  void showCollection(List<Movie> movies) {
+  void showCollection(MovieCollection collection) {
     input.clear();
-    load('', collection: movies);
+    load('', collection: collection);
   }
 
-  void load(String title, {List<Movie>? collection}) {
+  void load(String title, {MovieCollection? collection}) {
     if (scroll.hasClients) scroll.jumpTo(0);
     setState(() {
       invalid = false;
       query = title;
-      results = collection == null ? null : Future.value(collection);
+      this.collection = collection;
+      results = null;
     });
   }
+
+  Future<List<Movie>> fetch() => switch (collection) {
+    final collection? => widget.repository.collection(collection),
+    null => widget.repository.search(query),
+  };
 
   void submit() {
     final title = input.text.trim();
@@ -110,7 +117,7 @@ class SearchScreenState extends State<SearchScreen> {
       ),
       const SizedBox(height: 18),
       FutureBuilder(
-        future: results ??= Future.sync(() => widget.repository.search(query)),
+        future: results ??= Future.sync(fetch),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const LoadingState(title: 'Searching movies...');
@@ -120,7 +127,7 @@ class SearchScreenState extends State<SearchScreen> {
               title: 'Search failed',
               message: 'Could not reach the movie database.',
               icon: Icons.wifi_off,
-              onRetry: () => load(query),
+              onRetry: () => load(query, collection: collection),
             );
           }
           final movies = snapshot.requireData;
