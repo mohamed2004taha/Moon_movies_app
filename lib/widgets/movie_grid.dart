@@ -4,7 +4,6 @@ import '../app_routes.dart';
 import '../models/movie.dart';
 import 'cards/movie_poster_card.dart';
 
-/// A grid of poster cards that sits inside another scrolling page.
 class MovieGrid extends StatelessWidget {
   const MovieGrid(
     this.movies, {
@@ -15,7 +14,6 @@ class MovieGrid extends StatelessWidget {
 
   final List<Movie> movies;
 
-  /// Names the page or list, to keep Hero tags unique.
   final String section;
   final bool showGenre;
 
@@ -33,8 +31,7 @@ class MovieGrid extends StatelessWidget {
   );
 }
 
-/// Two columns on phones, three on wider screens. Each cell fits a 2:3
-/// poster plus the title and metadata lines.
+// 2:3 poster + two lines of text.
 SliverGridDelegate movieGridDelegate(BuildContext context, double width) {
   const spacing = 12.0;
   final columns = width >= 570 ? 3 : 2;
@@ -48,7 +45,6 @@ SliverGridDelegate movieGridDelegate(BuildContext context, double width) {
   );
 }
 
-/// A poster card that opens the movie's details with a Hero animation.
 class MovieCard extends StatelessWidget {
   const MovieCard(
     this.movie, {

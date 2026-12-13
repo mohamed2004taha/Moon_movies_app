@@ -3,8 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-/// Thrown when TMDB fails. [status] is TMDB's HTTP status, or null when the
-/// request did not reach TMDB.
+// status is null when TMDB couldn't be reached.
 class TmdbException implements Exception {
   const TmdbException(this.status, this.message);
   final int? status;
@@ -16,7 +15,6 @@ class TmdbException implements Exception {
   String toString() => 'TmdbException($status): $message';
 }
 
-/// Thin client for the TMDB v3 REST API.
 class TmdbClient {
   TmdbClient({
     required this.token,
@@ -27,7 +25,7 @@ class TmdbClient {
   }) : _http = client ?? http.Client(),
        _base = baseUri ?? Uri.parse('https://api.themoviedb.org/3/');
 
-  /// Either a v4 read access token (a JWT) or a v3 API key.
+  // v4 read token or v3 API key.
   final String token;
   final String language;
   final Duration timeout;
@@ -36,7 +34,6 @@ class TmdbClient {
 
   static const imageBase = 'https://image.tmdb.org/t/p/';
 
-  /// v4 tokens are JWTs; v3 keys are 32 hex characters.
   bool get _isBearer => token.startsWith('eyJ') || token.length > 40;
 
   Future<Map<String, dynamic>> get(

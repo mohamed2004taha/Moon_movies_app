@@ -20,7 +20,6 @@ class MovieDetailsScreen extends StatelessWidget {
   final Movie movie;
   final LibraryController library;
 
-  /// Matches the tapped poster, so it flies into place.
   final String? heroTag;
 
   void toggleSaved(BuildContext context) {

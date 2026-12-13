@@ -41,8 +41,7 @@ class SearchScreenState extends State<SearchScreen> {
   int highlighted = -1;
   Timer? suggestTimer;
 
-  /// Bumped on every request so a slow, older reply cannot replace a newer
-  /// one.
+  // So a slow old reply can't overwrite a newer one.
   int suggestRequest = 0;
 
   @override
@@ -64,7 +63,6 @@ class SearchScreenState extends State<SearchScreen> {
   }
 
   void textChanged(String text) {
-    // Clear a shown error as soon as the user types again.
     if (fieldKey.currentState?.hasError ?? false) {
       fieldKey.currentState!.validate();
     }
@@ -147,7 +145,6 @@ class SearchScreenState extends State<SearchScreen> {
     child: Align(
       alignment: Alignment.topLeft,
       child: TextFieldTapRegion(
-        // Fades in each time the list opens.
         child: TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: 1),
           duration: AppMotion.stateChange,

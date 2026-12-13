@@ -35,7 +35,6 @@ class Movie {
   String get yearAndRuntime =>
       [year, runtime].where((part) => part.isNotEmpty).join(' · ');
 
-  /// Builds a movie from the Moon API contract (`docs/moon-api.openapi.json`).
   factory Movie.fromApi(Map<String, dynamic> json) {
     final date = _parseDate(json['releaseDate'] as String?);
     final minutes = (json['runtimeMinutes'] as num?)?.toInt() ?? 0;
@@ -61,7 +60,6 @@ class Movie {
     );
   }
 
-  /// Reads a movie saved by [toJson].
   factory Movie.fromJson(Map<String, dynamic> json) => Movie(
     id: json['id'] as String,
     title: json['title'] as String,
@@ -111,7 +109,7 @@ class Movie {
     'Dec',
   ];
 
-  /// Parses YYYY-MM-DD without time zone shifts.
+  // Parsed by hand to avoid time zone shifts.
   static ({int year, int month, int day})? _parseDate(String? value) {
     final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(value ?? '');
     if (match == null) return null;

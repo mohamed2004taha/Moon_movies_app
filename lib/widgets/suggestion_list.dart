@@ -6,7 +6,6 @@ import '../theme/app_typography.dart';
 import 'chips/movie_rating_chip.dart';
 import 'movie_grid.dart';
 
-/// The dropdown shown under the search field while typing.
 class SuggestionList extends StatelessWidget {
   const SuggestionList({
     required this.suggestions,
@@ -120,7 +119,6 @@ class _Thumbnail extends StatelessWidget {
   );
 }
 
-/// Splits [title] so the first case-insensitive match of [query] stands out.
 TextSpan highlightMatch(String title, String query) {
   final needle = query.trim().toLowerCase();
   final start = needle.isEmpty ? -1 : title.toLowerCase().indexOf(needle);

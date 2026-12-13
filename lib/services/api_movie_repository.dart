@@ -8,7 +8,6 @@ import '../models/movie.dart';
 import '../models/suggestion.dart';
 import 'movie_repository.dart';
 
-/// Error from the Moon API, carrying its JSON `code` when there is one.
 class MovieApiException implements Exception {
   const MovieApiException(this.status, this.code, this.message);
   final int? status;
@@ -19,7 +18,6 @@ class MovieApiException implements Exception {
   String toString() => 'MovieApiException($status, $code): $message';
 }
 
-/// Loads movies from the Moon API server (see `server/`).
 class ApiMovieRepository implements MovieRepository {
   ApiMovieRepository(
     String baseUrl, {

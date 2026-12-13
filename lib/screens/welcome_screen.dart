@@ -16,7 +16,6 @@ class WelcomeScreen extends StatefulWidget {
 
 class _WelcomeScreenState extends State<WelcomeScreen>
     with SingleTickerProviderStateMixin {
-  /// Moves the poster stack gently up and down.
   late final float = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 3),
@@ -25,7 +24,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Respect the system setting for reduced motion.
+    // Respect reduced motion.
     if (MediaQuery.disableAnimationsOf(context)) {
       float.stop();
     } else if (!float.isAnimating) {

@@ -4,26 +4,22 @@ import '../models/suggestion.dart';
 
 enum MovieCollection { trending, popular }
 
-/// One page of a long list. [hasMore] says whether another page exists.
 typedef MoviePage = ({List<Movie> movies, bool hasMore});
 
 abstract interface class MovieRepository {
   Future<MovieFeed> discover();
 
-  /// Movies whose title contains [title]. A blank title browses the catalog.
+  // Blank title = browse everything.
   Future<List<Movie>> search(String title);
 
-  /// The full list behind a Home section's See All.
   Future<List<Movie>> collection(MovieCollection collection);
 
   Future<Movie> movie(String id);
 
-  /// A few quick matches for the text typed so far.
   Future<List<MovieSuggestion>> suggest(String query);
 
   Future<List<Genre>> genres();
 
-  /// [page] starts at 1.
   Future<MoviePage> byGenre(Genre genre, {int page = 1});
 }
 

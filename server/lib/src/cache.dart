@@ -1,5 +1,5 @@
-/// Small in-memory cache with per-entry expiry. Concurrent requests for the
-/// same key share one pending future, and failed lookups are not kept.
+// In-memory cache. Requests for the same key share one future, and
+// failures aren't cached.
 class TtlCache<T> {
   TtlCache(this.ttl, {this.maxEntries = 2000, DateTime Function()? now})
     : _now = now ?? DateTime.now;
@@ -25,7 +25,6 @@ class TtlCache<T> {
     return value;
   }
 
-  /// Drops expired entries, then the oldest one if the cache is still full.
   void _evict() {
     _entries.removeWhere((_, entry) => !_now().isBefore(entry.expires));
     if (_entries.length >= maxEntries) _entries.remove(_entries.keys.first);

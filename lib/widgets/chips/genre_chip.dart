@@ -3,8 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 
-/// A genre label. With [onTap] it becomes a selectable filter whose colors
-/// animate when [selected] changes.
 class GenreChip extends StatelessWidget {
   const GenreChip({
     required this.label,

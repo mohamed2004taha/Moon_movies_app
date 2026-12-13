@@ -22,7 +22,7 @@ Future<void> main() async {
       .addHandler(buildHandler(catalog, allowedOrigins: config.allowedOrigins));
 
   final server = await io.serve(handler, InternetAddress.anyIPv4, config.port);
-  // Fill the cache so the first visitor does not wait on TMDB.
+  // Warm up the cache.
   unawaited(catalog.discover().then<void>((_) {}, onError: (Object _) {}));
   stdout.writeln('Moon API listening on http://localhost:${server.port}/v1');
 

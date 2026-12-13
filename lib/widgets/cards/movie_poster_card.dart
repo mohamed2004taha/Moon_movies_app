@@ -23,7 +23,6 @@ class MoviePosterCard extends StatelessWidget {
   final String? genre;
   final ImageProvider<Object>? posterImage;
 
-  /// Wraps the poster in a Hero with this tag when set.
   final String? heroTag;
   final VoidCallback? onTap;
 

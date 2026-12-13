@@ -1,6 +1,6 @@
 import 'dart:io';
 
-/// Server settings, read from the environment with `.env` as a fallback.
+// Environment variables win over .env.
 class Config {
   const Config({
     required this.tmdbToken,

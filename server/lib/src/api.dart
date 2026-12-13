@@ -6,7 +6,6 @@ import 'package:shelf_router/shelf_router.dart';
 
 import 'catalog.dart';
 
-/// Builds the HTTP handler for the /v1 contract.
 Handler buildHandler(
   Catalog catalog, {
   List<String> allowedOrigins = const ['*'],
@@ -147,7 +146,6 @@ Middleware _cors(List<String> allowed) =>
       return response.change(headers: headers);
     };
 
-/// Compresses JSON bodies for clients that accept gzip.
 Handler _gzip(Handler inner) => (request) async {
   final response = await inner(request);
   final accepts = request.headers['accept-encoding'] ?? '';

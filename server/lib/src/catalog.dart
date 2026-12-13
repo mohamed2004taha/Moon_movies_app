@@ -1,7 +1,6 @@
 import 'cache.dart';
 import 'tmdb_client.dart';
 
-/// A request error that the API turns into a JSON error response.
 class ApiException implements Exception {
   const ApiException(this.status, this.code, this.message);
   final int status;
@@ -24,7 +23,6 @@ enum Collection { trending, popular }
 
 typedef MovieJson = Map<String, Object?>;
 
-/// Builds contract-shaped movies from TMDB and caches them.
 class Catalog {
   Catalog(
     this.tmdb, {
@@ -40,11 +38,10 @@ class Catalog {
   final TtlCache<MovieJson?> _movies;
   final TtlCache<Map<String, dynamic>> _genres;
 
-  /// TMDB serves 20 results per page and at most 500 pages.
+  // TMDB limits.
   static const tmdbPageSize = 20;
   static const tmdbMaxPages = 500;
 
-  /// Collection pages searched when `q` and `collection` are combined.
   static const filterPages = 5;
 
   static const discoverRowSize = 10;
@@ -80,9 +77,7 @@ class Catalog {
     };
   }
 
-  /// Quick title suggestions from TMDB's first search page, with no detail
-  /// calls. Exact and prefix title matches come first, the most voted first;
-  /// other matches keep TMDB's relevance order.
+  // One search page, no detail calls, so it's fast enough for typing.
   Future<Map<String, Object>> suggest(String query, {int limit = 8}) =>
       _guard(() async {
         final needle = query.toLowerCase();
@@ -148,8 +143,7 @@ class Catalog {
     };
   });
 
-  /// TMDB cannot search inside a list, so this filters the list's first
-  /// [filterPages] pages by title.
+  // TMDB can't search inside a list, so filter its first pages ourselves.
   Future<(List<Map<String, dynamic>>, int)> _filteredCollection(
     Collection collection,
     String query,
@@ -171,7 +165,6 @@ class Catalog {
     return (matches.skip(offset).take(pageSize).toList(), matches.length);
   }
 
-  /// Maps the requested window onto TMDB's fixed 20-result pages.
   Future<(List<Map<String, dynamic>>, int)> _pagedResults(
     Future<Map<String, dynamic>> Function(int page) fetchPage,
     int offset,
@@ -193,8 +186,7 @@ class Catalog {
     );
   }
 
-  /// Hydrates only what discover can show: one row plus a possible featured
-  /// pick, so a cold start fetches about 24 movies instead of 40.
+  // Only fetch details for what Home actually shows.
   Future<List<MovieJson>> _discoverRow(Collection collection) async {
     final results = _results(await _listPage(collection, 1));
     return _hydrate(results.take(discoverRowSize + 2).toList());
@@ -223,8 +215,7 @@ class Catalog {
       if (item is Map<String, dynamic>) item,
   ];
 
-  /// Loads full details for each list result, keeping order and dropping
-  /// titles without a poster or that no longer exist.
+  // Drops movies with no poster or that were deleted.
   Future<List<MovieJson>> _hydrate(List<Map<String, dynamic>> results) async {
     final movies = await Future.wait([
       for (final item in results)
@@ -251,7 +242,6 @@ class Catalog {
     }
   }
 
-  /// 0 for an exact title, 1 for a prefix, 2 for anything else.
   static int _matchRank(String title, String needle) {
     final lower = title.toLowerCase();
     if (lower == needle) return 0;
@@ -284,8 +274,7 @@ class Catalog {
   static ApiException _notFound(String id) =>
       ApiException(404, 'MOVIE_NOT_FOUND', 'No movie has the ID "$id".');
 
-  /// Maps a TMDB movie details object to the contract's Movie. Returns null
-  /// when TMDB has no poster for it.
+  // Null when there's no poster.
   static MovieJson? toMovie(Map<String, dynamic> details) {
     final poster = details['poster_path'];
     if (poster is! String || poster.isEmpty) return null;

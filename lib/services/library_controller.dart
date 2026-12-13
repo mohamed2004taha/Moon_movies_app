@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../models/movie.dart';
 import 'library_store.dart';
 
-/// The watchlist and favorites, shared by every screen and saved on change.
 class LibraryController extends ChangeNotifier {
   LibraryController(this.store);
 
@@ -11,8 +10,7 @@ class LibraryController extends ChangeNotifier {
   final _watchlist = <Movie>[];
   final _favorites = <String>{};
 
-  /// False until saved movies are loaded, so an early save cannot
-  /// overwrite them.
+  // Don't save before loading, or we'd wipe what was stored.
   bool _restored = false;
   bool _disposed = false;
 
@@ -52,7 +50,7 @@ class LibraryController extends ChangeNotifier {
     _changed();
   }
 
-  /// Removes [movie] and returns where it was, for undo. -1 if not saved.
+  // Returns the old index for undo (-1 if it wasn't there).
   int remove(Movie movie) {
     final index = _watchlist.indexWhere((item) => item.id == movie.id);
     if (index != -1) {
@@ -68,7 +66,6 @@ class LibraryController extends ChangeNotifier {
     _changed();
   }
 
-  /// Empties the watchlist and returns what it held, for undo.
   List<Movie> clear() {
     final removed = List.of(_watchlist);
     _watchlist.clear();

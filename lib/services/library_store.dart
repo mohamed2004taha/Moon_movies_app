@@ -6,13 +6,12 @@ import '../models/movie.dart';
 
 typedef SavedLibrary = ({List<Movie> watchlist, Set<String> favorites});
 
-/// Keeps the watchlist and favorites between launches.
 abstract interface class LibraryStore {
   Future<SavedLibrary> load();
   Future<void> save(SavedLibrary library);
 }
 
-/// Keeps nothing. Used by tests and the demo.
+// For tests and the demo.
 class MemoryLibraryStore implements LibraryStore {
   const MemoryLibraryStore();
 
@@ -24,7 +23,6 @@ class MemoryLibraryStore implements LibraryStore {
   Future<void> save(SavedLibrary library) async {}
 }
 
-/// Saves on the device with shared_preferences (localStorage on the web).
 class DeviceLibraryStore implements LibraryStore {
   const DeviceLibraryStore();
 

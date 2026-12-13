@@ -5,10 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 
-/// Edit to change who appears on the About screen, in this order.
 const teamMembers = ['Yahya', 'Wafaa', 'Yassin', 'Mohamed'];
 
-/// The team, introduced one by one.
 class AboutScreen extends StatefulWidget {
   const AboutScreen({super.key});
 
@@ -18,13 +16,11 @@ class AboutScreen extends StatefulWidget {
 
 class _AboutScreenState extends State<AboutScreen>
     with TickerProviderStateMixin {
-  /// Plays once: each member fades and slides in during their own slice.
   late final entrance = AnimationController(
     vsync: this,
     duration: Duration(milliseconds: 500 + 250 * teamMembers.length),
   );
 
-  /// Loops: a light sweep around every avatar.
   late final glow = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 3),
@@ -49,7 +45,7 @@ class _AboutScreenState extends State<AboutScreen>
     super.dispose();
   }
 
-  /// The part of [entrance] in which member [index] appears.
+  // Each member gets their own slice of the entrance animation.
   Animation<double> slice(int index) {
     final step = 1 / (teamMembers.length + 1);
     return CurvedAnimation(
@@ -149,7 +145,6 @@ class _MemberCard extends StatelessWidget {
   );
 }
 
-/// The member's initial in a circle ringed by a slowly turning gradient.
 class _Avatar extends StatelessWidget {
   const _Avatar({required this.initial, required this.glow});
   final String initial;

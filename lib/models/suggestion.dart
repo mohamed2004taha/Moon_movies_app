@@ -1,4 +1,3 @@
-/// A light search result shown while the user types.
 class MovieSuggestion {
   const MovieSuggestion({
     required this.id,
@@ -21,12 +20,11 @@ class MovieSuggestion {
   final double rating;
   final int? year;
 
-  /// A network URL or a bundled asset path.
+  // URL or asset path.
   final String? poster;
 }
 
-/// Orders suggestions the way the API does: exact title, then titles that
-/// start with the query, then the rest in their original order.
+// Exact title first, then titles starting with the query, then the rest.
 List<T> rankByTitle<T>(
   Iterable<T> items,
   String query,

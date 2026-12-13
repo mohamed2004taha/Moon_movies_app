@@ -10,7 +10,6 @@ import '../widgets/states/empty_state.dart';
 import '../widgets/states/error_state.dart';
 import '../widgets/states/loading_state.dart';
 
-/// Browse movies by genre in an endless grid.
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({
     required this.repository,
@@ -20,7 +19,7 @@ class ExploreScreen extends StatefulWidget {
 
   final MovieRepository repository;
 
-  /// Nothing loads until the tab is first shown.
+  // Don't load anything until the tab is opened.
   final bool active;
 
   @override
@@ -37,7 +36,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   bool loading = false;
   Object? error;
 
-  /// Bumped when the genre changes so replies for the old genre are dropped.
+  // Ignore late replies for a genre that is no longer selected.
   int generation = 0;
 
   @override
@@ -78,8 +77,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     if (selected != null) select(selected!);
   }
 
-  /// Loads the next page when the grid scrolls near its end, or when a
-  /// page is too short to scroll at all.
+  // Also fires when the first page is too short to scroll.
   bool loadMoreNearEnd(Notification notification) {
     final metrics = switch (notification) {
       ScrollNotification(:final metrics) => metrics,
