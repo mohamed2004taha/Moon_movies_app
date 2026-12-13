@@ -52,7 +52,7 @@ class ApiMovieRepository implements MovieRepository {
   Future<List<Movie>> collection(MovieCollection collection) =>
       _page({'collection': collection.name});
 
-  /// Fetches one movie by ID, for refreshing saved entries.
+  /// Fetches one movie by ID.
   Future<Movie> movie(String id) async =>
       Movie.fromApi(await _get('movies/${Uri.encodeComponent(id)}'));
 

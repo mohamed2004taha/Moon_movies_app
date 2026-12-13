@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -121,14 +122,33 @@ void main() {
     expect(tmdb.lastAuth, 'Bearer eyJ.test.token');
   });
 
+  test('discover only loads details for what it shows', () async {
+    await get('/v1/discover');
+    expect(tmdb.detailCalls, lessThanOrEqualTo(24));
+  });
+
+  test('gzips JSON for clients that accept it', () async {
+    final response = await handler(
+      Request(
+        'GET',
+        Uri.parse('http://moon.test/v1/discover'),
+        headers: {'accept-encoding': 'gzip, deflate'},
+      ),
+    );
+    expect(response.headers['content-encoding'], 'gzip');
+    final bytes = await response.read().expand((chunk) => chunk).toList();
+    final body = jsonDecode(utf8.decode(gzip.decode(bytes)));
+    expect(body['trending'], hasLength(10));
+  });
+
   test('maps TMDB fields to the contract', () async {
     final (status, movie, _) = await get('/v1/movies/2');
     expect(status, 200);
     expect(movie, {
       'id': '2',
       'title': 'Movie 2',
-      'posterUrl': 'https://image.tmdb.org/t/p/w500/p2.jpg',
-      'backdropUrl': 'https://image.tmdb.org/t/p/w1280/b2.jpg',
+      'posterUrl': 'https://image.tmdb.org/t/p/w342/p2.jpg',
+      'backdropUrl': 'https://image.tmdb.org/t/p/w780/b2.jpg',
       'summary': 'Tagline two',
       'overview': 'Overview 2',
       'genres': ['Drama'],

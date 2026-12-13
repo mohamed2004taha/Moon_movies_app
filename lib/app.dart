@@ -61,23 +61,21 @@ class _LibraryState extends State<_Library> {
   final favorites = <String>{};
   final searchKey = GlobalKey<SearchScreenState>();
 
+  /// False until saved movies are loaded, so an early save cannot
+  /// overwrite them.
+  var restored = false;
+
   @override
   void initState() {
     super.initState();
     restore();
   }
 
-  /// False until saved movies are loaded, so an early save cannot
-  /// overwrite them.
-  var restored = false;
-
   Future<void> restore() async {
-    SavedLibrary? library;
-    try {
-      library = await widget.store.load();
-    } on Object {
-      library = null;
-    }
+    final library = await widget.store.load().then<SavedLibrary?>(
+      (library) => library,
+      onError: (Object _) => null,
+    );
     if (!mounted) return;
     final changedBeforeLoad = saved.isNotEmpty || favorites.isNotEmpty;
     setState(() {

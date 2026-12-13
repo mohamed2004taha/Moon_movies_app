@@ -13,10 +13,7 @@ class TtlCache<T> {
     final entry = _entries[key];
     if (entry != null && _now().isBefore(entry.expires)) return entry.value;
 
-    if (_entries.length >= maxEntries) {
-      _entries.removeWhere((_, value) => !_now().isBefore(value.expires));
-      if (_entries.length >= maxEntries) _entries.remove(_entries.keys.first);
-    }
+    if (_entries.length >= maxEntries) _evict();
     final value = load();
     _entries[key] = (expires: _now().add(ttl), value: value);
     value.then<void>(
@@ -28,5 +25,9 @@ class TtlCache<T> {
     return value;
   }
 
-  void clear() => _entries.clear();
+  /// Drops expired entries, then the oldest one if the cache is still full.
+  void _evict() {
+    _entries.removeWhere((_, entry) => !_now().isBefore(entry.expires));
+    if (_entries.length >= maxEntries) _entries.remove(_entries.keys.first);
+  }
 }

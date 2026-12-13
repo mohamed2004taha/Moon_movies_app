@@ -31,6 +31,7 @@ Handler buildHandler(
     );
 
   return const Pipeline()
+      .addMiddleware(_gzip)
       .addMiddleware(_cors(allowedOrigins))
       .addMiddleware(_errors)
       .addHandler(router.call);
@@ -41,22 +42,17 @@ const _routeNotFound = ApiException(404, 'NOT_FOUND', 'No such endpoint.');
 String? _query(String? raw) {
   if (raw == null) return null;
   final value = raw.trim();
-  if (value.isEmpty) {
-    throw const ApiException(
-      400,
-      'INVALID_QUERY',
-      'Enter a movie title or omit q.',
-    );
-  }
-  if (value.length > 100) {
-    throw const ApiException(
-      400,
-      'INVALID_QUERY',
-      'q must be at most 100 characters.',
-    );
+  if (value.isEmpty) throw _invalidQuery('Enter a movie title or omit q.');
+  if (value.length > _maxQueryLength) {
+    throw _invalidQuery('q must be at most $_maxQueryLength characters.');
   }
   return value;
 }
+
+const _maxQueryLength = 100;
+
+ApiException _invalidQuery(String message) =>
+    ApiException(400, 'INVALID_QUERY', message);
 
 Collection? _collection(String? raw) {
   if (raw == null) return null;
@@ -125,3 +121,23 @@ Middleware _cors(List<String> allowed) =>
       final response = await inner(request);
       return response.change(headers: headers);
     };
+
+/// Compresses JSON bodies for clients that accept gzip.
+Handler _gzip(Handler inner) => (request) async {
+  final response = await inner(request);
+  final accepts = request.headers['accept-encoding'] ?? '';
+  if (!accepts.contains('gzip') || response.mimeType != 'application/json') {
+    return response;
+  }
+  final body = gzip.encode(
+    await response.read().expand((chunk) => chunk).toList(),
+  );
+  return response.change(
+    body: body,
+    headers: {
+      'content-encoding': 'gzip',
+      'content-length': '${body.length}',
+      'vary': [?response.headers['vary'], 'Accept-Encoding'].join(', '),
+    },
+  );
+};

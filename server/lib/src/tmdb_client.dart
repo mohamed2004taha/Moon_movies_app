@@ -36,24 +36,40 @@ class TmdbClient {
 
   static const imageBase = 'https://image.tmdb.org/t/p/';
 
+  /// v4 tokens are JWTs; v3 keys are 32 hex characters.
   bool get _isBearer => token.startsWith('eyJ') || token.length > 40;
 
   Future<Map<String, dynamic>> get(
     String path, [
     Map<String, String> query = const {},
   ]) async {
-    final uri = _base
-        .resolve(path)
-        .replace(
-          queryParameters: {
-            'language': language,
-            ...query,
-            if (!_isBearer) 'api_key': token,
-          },
-        );
-    final http.Response response;
+    final response = await _send(_uri(path, query));
+    if (response.statusCode != 200) {
+      throw TmdbException(
+        response.statusCode,
+        'TMDB returned ${response.statusCode} for $path',
+      );
+    }
+    final body = jsonDecode(utf8.decode(response.bodyBytes));
+    if (body is! Map<String, dynamic>) {
+      throw const TmdbException(null, 'Unexpected TMDB response');
+    }
+    return body;
+  }
+
+  Uri _uri(String path, Map<String, String> query) => _base
+      .resolve(path)
+      .replace(
+        queryParameters: {
+          'language': language,
+          ...query,
+          if (!_isBearer) 'api_key': token,
+        },
+      );
+
+  Future<http.Response> _send(Uri uri) async {
     try {
-      response = await _http
+      return await _http
           .get(
             uri,
             headers: {
@@ -67,17 +83,6 @@ class TmdbClient {
     } on Exception catch (error) {
       throw TmdbException(null, 'TMDB unreachable: $error');
     }
-    if (response.statusCode != 200) {
-      throw TmdbException(
-        response.statusCode,
-        'TMDB returned ${response.statusCode} for $path',
-      );
-    }
-    final body = jsonDecode(utf8.decode(response.bodyBytes));
-    if (body is! Map<String, dynamic>) {
-      throw const TmdbException(null, 'Unexpected TMDB response');
-    }
-    return body;
   }
 
   Future<Map<String, dynamic>> trending({int page = 1}) =>

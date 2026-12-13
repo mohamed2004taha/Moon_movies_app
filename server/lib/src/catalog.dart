@@ -44,7 +44,10 @@ class Catalog {
   /// Collection pages searched when `q` and `collection` are combined.
   static const filterPages = 5;
 
+  static const discoverRowSize = 10;
+
   static final _idPattern = RegExp(r'^[0-9]{1,10}$');
+  static final _datePattern = RegExp(r'^\d{4}-\d{2}-\d{2}$');
 
   Future<MovieJson> movie(String id) async {
     if (!_idPattern.hasMatch(id)) throw _notFound(id);
@@ -54,11 +57,11 @@ class Catalog {
   }
 
   Future<Map<String, Object>> discover() async {
-    final (trending, popular) = await _guard(
-      () async => (
-        await _hydrate(await _listResults(Collection.trending, 1)),
-        await _hydrate(await _listResults(Collection.popular, 1)),
-      ),
+    final [trending, popular] = await _guard(
+      () => Future.wait([
+        _discoverRow(Collection.trending),
+        _discoverRow(Collection.popular),
+      ]),
     );
     final all = [...trending, ...popular];
     if (all.isEmpty) throw ApiException.unavailable;
@@ -69,8 +72,8 @@ class Catalog {
     bool notFeatured(MovieJson movie) => movie['id'] != featured['id'];
     return {
       'featured': featured,
-      'trending': trending.where(notFeatured).take(10).toList(),
-      'popular': popular.where(notFeatured).take(10).toList(),
+      'trending': trending.where(notFeatured).take(discoverRowSize).toList(),
+      'popular': popular.where(notFeatured).take(discoverRowSize).toList(),
     };
   }
 
@@ -81,69 +84,81 @@ class Catalog {
     int pageSize = 20,
   }) => _guard(() async {
     final offset = (page - 1) * pageSize;
-    final List<Map<String, dynamic>> window;
-    final int total;
-
-    if (query != null && collection != null) {
-      // TMDB cannot search inside a list, so filter its first pages.
-      final needle = query.toLowerCase();
-      final pages = await Future.wait([
-        for (var p = 1; p <= filterPages; p++) _listPage(collection, p),
-      ]);
-      final seen = <Object?>{};
-      final matches = [
-        for (final p in pages)
-          for (final item in _results(p))
-            if ('${item['title']}'.toLowerCase().contains(needle) &&
-                seen.add(item['id']))
-              item,
-      ];
-      total = matches.length;
-      window = matches.skip(offset).take(pageSize).toList();
-    } else {
-      final first = offset ~/ tmdbPageSize + 1;
-      final last = (offset + pageSize - 1) ~/ tmdbPageSize + 1;
-      if (first > tmdbMaxPages) {
-        return {
-          'items': <MovieJson>[],
-          'page': page,
-          'pageSize': pageSize,
-          'total': 0,
-        };
-      }
-      final pages = await Future.wait([
-        for (var p = first; p <= last && p <= tmdbMaxPages; p++)
-          query != null
-              ? _searchPage(query, p)
-              : _listPage(collection ?? Collection.popular, p),
-      ]);
-      final results = [for (final p in pages) ..._results(p)];
-      final start = offset - (first - 1) * tmdbPageSize;
-      window = results.skip(start).take(pageSize).toList();
-      final reported = (pages.first['total_results'] as num?)?.toInt() ?? 0;
-      total = reported.clamp(0, tmdbPageSize * tmdbMaxPages);
-    }
-
+    final (results, total) = query != null && collection != null
+        ? await _filteredCollection(collection, query, offset, pageSize)
+        : await _pagedResults(query, collection, offset, pageSize);
     return {
-      'items': await _hydrate(window),
+      'items': await _hydrate(results),
       'page': page,
       'pageSize': pageSize,
       'total': total,
     };
   });
 
-  Future<List<Map<String, dynamic>>> _listResults(
-    Collection c,
-    int page,
-  ) async => _results(await _listPage(c, page));
+  /// TMDB cannot search inside a list, so this filters the list's first
+  /// [filterPages] pages by title.
+  Future<(List<Map<String, dynamic>>, int)> _filteredCollection(
+    Collection collection,
+    String query,
+    int offset,
+    int pageSize,
+  ) async {
+    final needle = query.toLowerCase();
+    final pages = await Future.wait([
+      for (var p = 1; p <= filterPages; p++) _listPage(collection, p),
+    ]);
+    final seen = <Object?>{};
+    final matches = [
+      for (final page in pages)
+        for (final item in _results(page))
+          if ('${item['title']}'.toLowerCase().contains(needle) &&
+              seen.add(item['id']))
+            item,
+    ];
+    return (matches.skip(offset).take(pageSize).toList(), matches.length);
+  }
 
-  Future<Map<String, dynamic>> _listPage(Collection c, int page) =>
-      _lists.get('${c.name}:$page', () {
-        return switch (c) {
+  /// Maps the requested window onto TMDB's fixed 20-result pages.
+  Future<(List<Map<String, dynamic>>, int)> _pagedResults(
+    String? query,
+    Collection? collection,
+    int offset,
+    int pageSize,
+  ) async {
+    final first = offset ~/ tmdbPageSize + 1;
+    final last = (offset + pageSize - 1) ~/ tmdbPageSize + 1;
+    if (first > tmdbMaxPages) return (<Map<String, dynamic>>[], 0);
+
+    final pages = await Future.wait([
+      for (var p = first; p <= last && p <= tmdbMaxPages; p++)
+        query != null
+            ? _searchPage(query, p)
+            : _listPage(collection ?? Collection.popular, p),
+    ]);
+    final results = [for (final page in pages) ..._results(page)];
+    final start = offset - (first - 1) * tmdbPageSize;
+    final reported = (pages.first['total_results'] as num?)?.toInt() ?? 0;
+    return (
+      results.skip(start).take(pageSize).toList(),
+      reported.clamp(0, tmdbPageSize * tmdbMaxPages),
+    );
+  }
+
+  /// Hydrates only what discover can show: one row plus a possible featured
+  /// pick, so a cold start fetches about 24 movies instead of 40.
+  Future<List<MovieJson>> _discoverRow(Collection collection) async {
+    final results = _results(await _listPage(collection, 1));
+    return _hydrate(results.take(discoverRowSize + 2).toList());
+  }
+
+  Future<Map<String, dynamic>> _listPage(Collection collection, int page) =>
+      _lists.get(
+        '${collection.name}:$page',
+        () => switch (collection) {
           Collection.trending => tmdb.trending(page: page),
           Collection.popular => tmdb.popular(page: page),
-        };
-      });
+        },
+      );
 
   Future<Map<String, dynamic>> _searchPage(String query, int page) =>
       _lists.get(
@@ -189,43 +204,44 @@ class Catalog {
 
   /// Maps a TMDB movie details object to the contract's Movie. Returns null
   /// when TMDB has no poster for it.
-  static MovieJson? toMovie(Map<String, dynamic> m) {
-    final poster = m['poster_path'];
+  static MovieJson? toMovie(Map<String, dynamic> details) {
+    final poster = details['poster_path'];
     if (poster is! String || poster.isEmpty) return null;
-    final backdrop = m['backdrop_path'];
-    final overview = '${m['overview'] ?? ''}'.trim();
-    final tagline = '${m['tagline'] ?? ''}'.trim();
-    final date = '${m['release_date'] ?? ''}';
-    final runtime = (m['runtime'] as num?)?.toInt() ?? 0;
-    final rating = ((m['vote_average'] as num?)?.toDouble() ?? 0).clamp(0, 10);
+    final backdrop = details['backdrop_path'];
+    final overview = '${details['overview'] ?? ''}'.trim();
+    final tagline = '${details['tagline'] ?? ''}'.trim();
+    final date = '${details['release_date'] ?? ''}';
+    final runtime = (details['runtime'] as num?)?.toInt() ?? 0;
+    final rating = ((details['vote_average'] as num?)?.toDouble() ?? 0).clamp(
+      0,
+      10,
+    );
     return {
-      'id': '${m['id']}',
-      'title': '${m['title'] ?? m['original_title'] ?? 'Untitled'}',
-      'posterUrl': '${TmdbClient.imageBase}w500$poster',
+      'id': '${details['id']}',
+      'title': '${details['title'] ?? details['original_title'] ?? 'Untitled'}',
+      'posterUrl': '${TmdbClient.imageBase}w342$poster',
       'backdropUrl': backdrop is String && backdrop.isNotEmpty
-          ? '${TmdbClient.imageBase}w1280$backdrop'
+          ? '${TmdbClient.imageBase}w780$backdrop'
           : null,
       'summary': tagline.isEmpty ? null : tagline,
       'overview': overview.isEmpty ? 'No overview available yet.' : overview,
       'genres': [
-        for (final genre in (m['genres'] as List<dynamic>? ?? const []))
+        for (final genre in (details['genres'] as List<dynamic>? ?? const []))
           if (genre is Map && genre['name'] != null) '${genre['name']}',
       ],
       'rating': (rating * 10).round() / 10,
-      'releaseDate': RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(date)
-          ? date
-          : null,
+      'releaseDate': _datePattern.hasMatch(date) ? date : null,
       'runtimeMinutes': runtime > 0 ? runtime : null,
-      'originalLanguage': _language(m),
-      'voteCount': (m['vote_count'] as num?)?.toInt() ?? 0,
-      'status': '${m['status'] ?? 'Released'}',
+      'originalLanguage': _language(details),
+      'voteCount': (details['vote_count'] as num?)?.toInt() ?? 0,
+      'status': '${details['status'] ?? 'Released'}',
     };
   }
 
-  static String _language(Map<String, dynamic> m) {
-    final code = '${m['original_language'] ?? ''}';
+  static String _language(Map<String, dynamic> details) {
+    final code = '${details['original_language'] ?? ''}';
     for (final spoken
-        in (m['spoken_languages'] as List<dynamic>? ?? const [])) {
+        in (details['spoken_languages'] as List<dynamic>? ?? const [])) {
       if (spoken is Map && spoken['iso_639_1'] == code) {
         final name = '${spoken['english_name'] ?? ''}';
         if (name.isNotEmpty) return name;

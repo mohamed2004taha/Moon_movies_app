@@ -46,13 +46,13 @@ class Movie {
       title: json['title'] as String,
       rating: (json['rating'] as num?)?.toDouble() ?? 0,
       year: date == null ? '' : '${date.year}',
-      runtime: minutes > 0 ? formatRuntime(minutes) : '',
+      runtime: minutes > 0 ? _formatRuntime(minutes) : '',
       genres: [
         for (final genre in json['genres'] as List? ?? const []) '$genre',
       ],
       overview: json['overview'] as String? ?? '',
-      releaseDate: date == null ? 'TBA' : formatDate(date),
-      votes: formatCount((json['voteCount'] as num?)?.toInt() ?? 0),
+      releaseDate: date == null ? 'TBA' : _formatDate(date),
+      votes: _formatCount((json['voteCount'] as num?)?.toInt() ?? 0),
       language: json['originalLanguage'] as String? ?? 'Unknown',
       status: json['status'] as String? ?? 'Released',
       summary: summary == null || summary.isEmpty ? null : summary,
@@ -124,17 +124,17 @@ class Movie {
     );
   }
 
-  static String formatDate(({int year, int month, int day}) date) =>
+  static String _formatDate(({int year, int month, int day}) date) =>
       '${_months[date.month - 1]} ${date.day}, ${date.year}';
 
-  static String formatRuntime(int minutes) {
+  static String _formatRuntime(int minutes) {
     final hours = minutes ~/ 60;
     final rest = minutes % 60;
     if (hours == 0) return '${rest}m';
     return '${hours}h ${rest.toString().padLeft(2, '0')}m';
   }
 
-  static String formatCount(int count) => count.toString().replaceAllMapped(
+  static String _formatCount(int count) => count.toString().replaceAllMapped(
     RegExp(r'\B(?=(\d{3})+(?!\d))'),
     (_) => ',',
   );

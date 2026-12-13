@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:moon_server/moon_server.dart';
@@ -21,6 +22,8 @@ Future<void> main() async {
       .addHandler(buildHandler(catalog, allowedOrigins: config.allowedOrigins));
 
   final server = await io.serve(handler, InternetAddress.anyIPv4, config.port);
+  // Fill the cache so the first visitor does not wait on TMDB.
+  unawaited(catalog.discover().then<void>((_) {}, onError: (Object _) {}));
   stdout.writeln('Moon API listening on http://localhost:${server.port}/v1');
 
   ProcessSignal.sigint.watch().listen((_) async {
