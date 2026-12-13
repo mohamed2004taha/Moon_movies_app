@@ -153,6 +153,14 @@ abstract final class AppTheme {
           );
         }),
       ),
+      bottomNavigationBarTheme: BottomNavigationBarThemeData(
+        backgroundColor: AppColors.primarySurface,
+        selectedItemColor: AppColors.cyan,
+        unselectedItemColor: AppColors.secondaryText,
+        selectedLabelStyle: textTheme.labelSmall,
+        unselectedLabelStyle: textTheme.labelSmall,
+        elevation: 0,
+      ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.elevatedSurface,
         contentTextStyle: textTheme.bodyMedium?.copyWith(

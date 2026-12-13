@@ -31,6 +31,9 @@ void main() {
     await t.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => t.binding.setSurfaceSize(null));
     await t.pumpWidget(MoonMoviesApp(repository: repository));
+    await t.pump();
+    await t.ensureVisible(find.text('Get Started'));
+    await t.pump();
     await t.tap(find.text('Get Started'));
     await t.pumpAndSettle();
     await t.tap(find.byTooltip('Search movies'));

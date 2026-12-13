@@ -12,6 +12,7 @@ class MoviePosterCard extends StatelessWidget {
     required this.releaseYear,
     this.genre,
     this.posterImage,
+    this.heroTag,
     this.onTap,
     super.key,
   });
@@ -21,6 +22,9 @@ class MoviePosterCard extends StatelessWidget {
   final String releaseYear;
   final String? genre;
   final ImageProvider<Object>? posterImage;
+
+  /// Wraps the poster in a Hero with this tag when set.
+  final String? heroTag;
   final VoidCallback? onTap;
 
   @override
@@ -40,7 +44,13 @@ class MoviePosterCard extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    _PosterImage(image: posterImage),
+                    if (heroTag == null)
+                      _PosterImage(image: posterImage)
+                    else
+                      Hero(
+                        tag: heroTag!,
+                        child: _PosterImage(image: posterImage),
+                      ),
                     Positioned(
                       top: AppSpacing.small,
                       right: AppSpacing.small,

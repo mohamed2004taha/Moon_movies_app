@@ -1,18 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'app_routes.dart';
 import 'models/movie.dart';
+import 'screens/about_screen.dart';
+import 'screens/explore_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/movie_details_screen.dart';
 import 'screens/search_screen.dart';
 import 'screens/watchlist_screen.dart';
 import 'screens/welcome_screen.dart';
+import 'services/library_controller.dart';
 import 'services/library_store.dart';
 import 'services/movie_repository.dart';
 import 'theme/app_assets.dart';
 import 'theme/app_colors.dart';
 import 'theme/app_theme.dart';
 
-class MoonMoviesApp extends StatelessWidget {
+class MoonMoviesApp extends StatefulWidget {
   const MoonMoviesApp({
     this.repository = const DemoMovieRepository(),
     this.store = const MemoryLibraryStore(),
@@ -23,77 +27,86 @@ class MoonMoviesApp extends StatelessWidget {
   final LibraryStore store;
 
   @override
+  State<MoonMoviesApp> createState() => _MoonMoviesAppState();
+}
+
+class _MoonMoviesAppState extends State<MoonMoviesApp> {
+  late final library = LibraryController(widget.store)..restore();
+
+  @override
+  void dispose() {
+    library.dispose();
+    super.dispose();
+  }
+
+  Route<void>? onGenerateRoute(RouteSettings settings) {
+    final Widget? page = switch (settings.name) {
+      AppRoutes.welcome => WelcomeScreen(
+        onStart: (context) =>
+            Navigator.pushReplacementNamed(context, AppRoutes.library),
+      ),
+      AppRoutes.library => _LibraryShell(widget.repository, library),
+      AppRoutes.details => switch (settings.arguments) {
+        DetailsArguments(:final movie, :final heroTag) => MovieDetailsScreen(
+          movie: movie,
+          library: library,
+          heroTag: heroTag,
+        ),
+        final Movie movie => MovieDetailsScreen(movie: movie, library: library),
+        _ => null,
+      },
+      AppRoutes.about => const AboutScreen(),
+      _ => null,
+    };
+    if (page == null) return null;
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (_) => settings.name == AppRoutes.details
+          ? ScaffoldMessenger(child: page)
+          : page,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Moon Movies',
     debugShowCheckedModeBanner: false,
     theme: AppTheme.dark,
-    home: Builder(
-      builder: (context) => WelcomeScreen(
-        onStart: () => Navigator.of(context).pushReplacement(
-          MaterialPageRoute<void>(builder: (_) => _Library(repository, store)),
-        ),
-      ),
-    ),
+    initialRoute: AppRoutes.welcome,
+    onGenerateRoute: onGenerateRoute,
   );
 }
 
 enum _Tab {
-  home('Discover Movies'),
-  search('Find Your Next Movie'),
-  watchlist('My Watchlist');
+  home('Discover Movies', 'Home', Icons.home_outlined, Icons.home),
+  search('Find Your Next Movie', 'Search', Icons.search, Icons.search),
+  explore('Explore by Genre', 'Explore', Icons.explore_outlined, Icons.explore),
+  watchlist(
+    'My Watchlist',
+    'Watchlist',
+    Icons.bookmark_outline,
+    Icons.bookmark,
+  );
 
-  const _Tab(this.title);
-  final String title;
+  const _Tab(this.title, this.label, this.icon, this.selectedIcon);
+  final String title, label;
+  final IconData icon, selectedIcon;
 }
 
-class _Library extends StatefulWidget {
-  const _Library(this.repository, this.store);
+class _LibraryShell extends StatefulWidget {
+  const _LibraryShell(this.repository, this.library);
   final MovieRepository repository;
-  final LibraryStore store;
+  final LibraryController library;
 
   @override
-  State<_Library> createState() => _LibraryState();
+  State<_LibraryShell> createState() => _LibraryShellState();
 }
 
-class _LibraryState extends State<_Library> {
+class _LibraryShellState extends State<_LibraryShell> {
   var currentTab = _Tab.home;
-  final saved = <Movie>[];
-  final favorites = <String>{};
   final searchKey = GlobalKey<SearchScreenState>();
 
-  /// False until saved movies are loaded, so an early save cannot
-  /// overwrite them.
-  var restored = false;
-
-  @override
-  void initState() {
-    super.initState();
-    restore();
-  }
-
-  Future<void> restore() async {
-    final library = await widget.store.load().then<SavedLibrary?>(
-      (library) => library,
-      onError: (Object _) => null,
-    );
-    if (!mounted) return;
-    final changedBeforeLoad = saved.isNotEmpty || favorites.isNotEmpty;
-    setState(() {
-      restored = true;
-      for (final movie in library?.watchlist ?? const <Movie>[]) {
-        if (!isSaved(movie)) saved.add(movie);
-      }
-      favorites.addAll(library?.favorites ?? const {});
-    });
-    if (changedBeforeLoad) persist();
-  }
-
-  void persist() {
-    if (!restored) return;
-    widget.store
-        .save((watchlist: List.of(saved), favorites: Set.of(favorites)))
-        .catchError((Object _) {});
-  }
+  LibraryController get library => widget.library;
 
   void selectTab(_Tab tab) {
     FocusScope.of(context).unfocus();
@@ -101,151 +114,151 @@ class _LibraryState extends State<_Library> {
     setState(() => currentTab = tab);
   }
 
-  bool isSaved(Movie movie) => saved.any((item) => item.id == movie.id);
-
-  void updateWatchlist(Movie movie, bool shouldSave) {
-    setState(() {
-      saved.removeWhere((item) => item.id == movie.id);
-      if (shouldSave) saved.insert(0, movie);
-    });
-    persist();
-  }
-
-  void updateFavorite(String id, bool isFavorite) {
-    if (isFavorite) {
-      favorites.add(id);
-    } else {
-      favorites.remove(id);
-    }
-    persist();
-  }
-
   void removeFromWatchlist(Movie movie) {
-    final index = saved.indexWhere((item) => item.id == movie.id);
+    final index = library.remove(movie);
     if (index == -1) return;
+    showUndo('Removed from Watchlist', () => library.restoreAt(movie, index));
+  }
 
-    setState(() => saved.removeAt(index));
-    persist();
+  Future<void> confirmClear() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Clear watchlist?'),
+        content: Text(
+          'This removes all ${library.watchlist.length} saved movies.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Clear'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final removed = library.clear();
+    showUndo('Watchlist cleared', () => library.restoreAll(removed));
+  }
+
+  void showUndo(String message, VoidCallback undo) {
     ScaffoldMessenger.of(context)
       ..removeCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: const Text('Removed from Watchlist'),
+          content: Text(message),
           action: SnackBarAction(
             label: 'Undo',
             onPressed: () {
-              if (mounted && !isSaved(movie)) {
-                setState(
-                  () => saved.insert(index.clamp(0, saved.length), movie),
-                );
-                persist();
-              }
+              if (mounted) undo();
             },
           ),
         ),
       );
   }
 
-  void openDetails(Movie movie) {
-    ScaffoldMessenger.of(context).clearSnackBars();
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (routeContext) => ScaffoldMessenger(
-          child: MovieDetailsScreen(
-            movie: movie,
-            saved: isSaved(movie),
-            favorite: favorites.contains(movie.id),
-            onFavorite: (value) => updateFavorite(movie.id, value),
-            onSave: (value) => updateWatchlist(movie, value),
-            viewList: () {
-              Navigator.pop(routeContext);
-              selectTab(_Tab.watchlist);
-            },
-          ),
+  List<Widget> actions() => [
+    if (currentTab == _Tab.home)
+      IconButton(
+        tooltip: 'Search movies',
+        onPressed: () => selectTab(_Tab.search),
+        icon: const Icon(Icons.search),
+      ),
+    if (currentTab == _Tab.watchlist) ...[
+      Center(
+        child: Text(
+          '${library.watchlist.length} saved',
+          style: const TextStyle(color: AppColors.cyan),
         ),
       ),
-    );
-  }
+      if (library.watchlist.isNotEmpty)
+        IconButton(
+          tooltip: 'Clear watchlist',
+          onPressed: confirmClear,
+          icon: const Icon(Icons.delete_sweep_outlined),
+        ),
+    ],
+    IconButton(
+      tooltip: 'About',
+      onPressed: () => Navigator.pushNamed(context, AppRoutes.about),
+      icon: const Icon(Icons.info_outline),
+    ),
+    const SizedBox(width: 8),
+  ];
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      toolbarHeight: 72,
-      leadingWidth: 64,
-      leading: Padding(
-        padding: const EdgeInsets.only(left: 16),
-        child: Image.asset(AppAssets.emblem),
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: library,
+    builder: (context, _) => Scaffold(
+      appBar: AppBar(
+        toolbarHeight: 72,
+        leadingWidth: 64,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 16),
+          child: Image.asset(AppAssets.emblem),
+        ),
+        title: Text(
+          currentTab.title,
+          style: Theme.of(context).textTheme.headlineMedium,
+          maxLines: 2,
+        ),
+        actions: actions(),
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(),
+        ),
       ),
-      title: Text(
-        currentTab.title,
-        style: Theme.of(context).textTheme.headlineMedium,
-        maxLines: 2,
-      ),
-      actions: [
-        if (currentTab == _Tab.home)
-          IconButton(
-            tooltip: 'Search movies',
-            onPressed: () => selectTab(_Tab.search),
-            icon: const Icon(Icons.search),
+      body: NotificationListener<ShowWatchlistNotification>(
+        onNotification: (_) {
+          selectTab(_Tab.watchlist);
+          return true;
+        },
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: IndexedStack(
+              sizing: StackFit.expand,
+              index: currentTab.index,
+              children: [
+                HomeScreen(
+                  repository: widget.repository,
+                  seeAll: (collection) {
+                    searchKey.currentState?.showCollection(collection);
+                    selectTab(_Tab.search);
+                  },
+                ),
+                SearchScreen(key: searchKey, repository: widget.repository),
+                ExploreScreen(
+                  repository: widget.repository,
+                  active: currentTab == _Tab.explore,
+                ),
+                WatchlistScreen(
+                  movies: library.watchlist,
+                  remove: removeFromWatchlist,
+                  explore: () => selectTab(_Tab.home),
+                ),
+              ],
+            ),
           ),
-        if (currentTab == _Tab.watchlist)
-          Text(
-            '${saved.length} saved',
-            style: const TextStyle(color: AppColors.cyan),
-          ),
-        const SizedBox(width: 16),
-      ],
-      bottom: const PreferredSize(
-        preferredSize: Size.fromHeight(1),
-        child: Divider(),
-      ),
-    ),
-    body: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 720),
-        child: IndexedStack(
-          sizing: StackFit.expand,
-          index: currentTab.index,
-          children: [
-            HomeScreen(
-              repository: widget.repository,
-              open: openDetails,
-              seeAll: (collection) {
-                searchKey.currentState?.showCollection(collection);
-                selectTab(_Tab.search);
-              },
-            ),
-            SearchScreen(
-              key: searchKey,
-              repository: widget.repository,
-              open: openDetails,
-            ),
-            WatchlistScreen(
-              movies: saved,
-              open: openDetails,
-              remove: removeFromWatchlist,
-              explore: () => selectTab(_Tab.home),
-            ),
-          ],
         ),
       ),
-    ),
-    bottomNavigationBar: NavigationBar(
-      selectedIndex: currentTab.index,
-      onDestinationSelected: (index) => selectTab(_Tab.values[index]),
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.home_outlined),
-          selectedIcon: Icon(Icons.home),
-          label: 'Home',
-        ),
-        NavigationDestination(icon: Icon(Icons.search), label: 'Search'),
-        NavigationDestination(
-          icon: Icon(Icons.bookmark_outline),
-          selectedIcon: Icon(Icons.bookmark),
-          label: 'Watchlist',
-        ),
-      ],
+      bottomNavigationBar: BottomNavigationBar(
+        type: BottomNavigationBarType.fixed,
+        currentIndex: currentTab.index,
+        onTap: (index) => selectTab(_Tab.values[index]),
+        items: [
+          for (final tab in _Tab.values)
+            BottomNavigationBarItem(
+              icon: Icon(tab.icon),
+              activeIcon: Icon(tab.selectedIcon),
+              label: tab.label,
+            ),
+        ],
+      ),
     ),
   );
 }

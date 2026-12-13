@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../app_routes.dart';
 import '../models/movie.dart';
 import '../models/suggestion.dart';
 import '../services/movie_repository.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_spacing.dart';
 import '../widgets/movie_grid.dart';
 import '../widgets/states/empty_state.dart';
 import '../widgets/states/error_state.dart';
@@ -14,9 +16,8 @@ import '../widgets/states/loading_state.dart';
 import '../widgets/suggestion_list.dart';
 
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({required this.repository, required this.open, super.key});
+  const SearchScreen({required this.repository, super.key});
   final MovieRepository repository;
-  final ValueChanged<Movie> open;
   @override
   State<SearchScreen> createState() => SearchScreenState();
 }
@@ -129,7 +130,8 @@ class SearchScreenState extends State<SearchScreen> {
     hideSuggestions();
     focus.unfocus();
     try {
-      widget.open(await widget.repository.movie(suggestion.id));
+      final movie = await widget.repository.movie(suggestion.id);
+      if (mounted) await openMovie(context, movie);
     } on Object {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -145,13 +147,20 @@ class SearchScreenState extends State<SearchScreen> {
     child: Align(
       alignment: Alignment.topLeft,
       child: TextFieldTapRegion(
-        child: SizedBox(
-          width: fieldWidth,
-          child: SuggestionList(
-            suggestions: suggestions,
-            query: suggestedFor,
-            highlighted: highlighted,
-            onSelected: openSuggestion,
+        // Fades in each time the list opens.
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: AppMotion.stateChange,
+          builder: (context, opacity, child) =>
+              Opacity(opacity: opacity, child: child),
+          child: SizedBox(
+            width: fieldWidth,
+            child: SuggestionList(
+              suggestions: suggestions,
+              query: suggestedFor,
+              highlighted: highlighted,
+              onSelected: openSuggestion,
+            ),
           ),
         ),
       ),
@@ -267,51 +276,67 @@ class SearchScreenState extends State<SearchScreen> {
       const SizedBox(height: 18),
       FutureBuilder(
         future: results ??= Future.sync(fetch),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const LoadingState(title: 'Searching movies...');
-          }
-          if (snapshot.hasError) {
-            return ErrorState(
-              title: 'Search failed',
-              message: 'Could not reach the movie database.',
-              icon: Icons.wifi_off,
-              onRetry: () => load(query, collection: collection),
-            );
-          }
-          final movies = snapshot.requireData;
-          if (movies.isEmpty) {
-            return const EmptyState(
-              title: 'No movies found',
-              message: 'Try searching with a different movie title or check your spelling.',
-            );
-          }
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(
-                      text:
-                          'Showing ${movies.length} ${movies.length == 1 ? "result" : "results"}',
-                    ),
-                    if (query.isNotEmpty) ...[
-                      const TextSpan(text: ' for '),
-                      TextSpan(
-                        text: '"$query"',
-                        style: const TextStyle(color: AppColors.cyan),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-              MovieGrid(movies, widget.open),
-            ],
-          );
-        },
+        builder: (context, snapshot) => AnimatedSwitcher(
+          duration: AppMotion.surfaceEnter,
+          layoutBuilder: (current, previous) => Stack(
+            alignment: Alignment.topCenter,
+            children: [...previous, ?current],
+          ),
+          child: KeyedSubtree(
+            key: ValueKey((
+              results,
+              snapshot.connectionState,
+              snapshot.hasError,
+            )),
+            child: searchResults(snapshot),
+          ),
+        ),
       ),
     ],
   );
+
+  Widget searchResults(AsyncSnapshot<List<Movie>> snapshot) {
+    if (snapshot.connectionState == ConnectionState.waiting) {
+      return const LoadingState(title: 'Searching movies...');
+    }
+    if (snapshot.hasError) {
+      return ErrorState(
+        title: 'Search failed',
+        message: 'Could not reach the movie database.',
+        icon: Icons.wifi_off,
+        onRetry: () => load(query, collection: collection),
+      );
+    }
+    final movies = snapshot.requireData;
+    if (movies.isEmpty) {
+      return const EmptyState(
+        title: 'No movies found',
+        message: 'Try searching with a different movie title or check your spelling.',
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text:
+                    'Showing ${movies.length} ${movies.length == 1 ? "result" : "results"}',
+              ),
+              if (query.isNotEmpty) ...[
+                const TextSpan(text: ' for '),
+                TextSpan(
+                  text: '"$query"',
+                  style: const TextStyle(color: AppColors.cyan),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        MovieGrid(movies, section: 'search'),
+      ],
+    );
+  }
 }

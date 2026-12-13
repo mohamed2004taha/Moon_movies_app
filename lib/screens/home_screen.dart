@@ -1,24 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../app_routes.dart';
 import '../models/movie.dart';
 import '../services/movie_repository.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
-import '../widgets/cards/movie_poster_card.dart';
 import '../widgets/chips/movie_rating_chip.dart';
 import '../widgets/movie_grid.dart';
 import '../widgets/states/error_state.dart';
 import '../widgets/states/loading_state.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({
-    required this.repository,
-    required this.open,
-    required this.seeAll,
-    super.key,
-  });
+  const HomeScreen({required this.repository, required this.seeAll, super.key});
   final MovieRepository repository;
-  final ValueChanged<Movie> open;
   final ValueChanged<MovieCollection> seeAll;
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -66,7 +60,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Card(
             clipBehavior: Clip.antiAlias,
             child: InkWell(
-              onTap: () => widget.open(featured),
+              onTap: () => openMovie(context, featured),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -128,7 +122,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         SizedBox(
                           width: double.infinity,
                           child: FilledButton.icon(
-                            onPressed: () => widget.open(featured),
+                            onPressed: () => openMovie(context, featured),
                             iconAlignment: IconAlignment.end,
                             icon: const Icon(Icons.arrow_forward, size: 20),
                             label: const Text('View Details'),
@@ -151,20 +145,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 for (final movie in data.trending)
                   SizedBox(
                     width: 144,
-                    child: MoviePosterCard(
-                      title: movie.title,
-                      rating: movie.rating,
-                      releaseYear: movie.year,
-                      posterImage: movieImage(movie.poster),
-                      onTap: () => widget.open(movie),
-                    ),
+                    child: MovieCard(movie, section: 'trending'),
                   ),
               ],
             ),
           ),
           const SizedBox(height: 16),
           heading('Popular Movies', MovieCollection.popular),
-          MovieGrid(data.popular, widget.open, showGenre: true),
+          MovieGrid(data.popular, section: 'popular', showGenre: true),
         ],
       );
     },

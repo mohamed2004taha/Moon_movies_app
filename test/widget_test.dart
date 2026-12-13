@@ -44,7 +44,12 @@ void main() {
     await t.binding.setSurfaceSize(size);
     addTearDown(() => t.binding.setSurfaceSize(null));
     await t.pumpWidget(MoonMoviesApp(repository: repository, store: store));
-    await tap(t, find.text('Get Started'));
+    // The welcome posters float forever, so settle only after leaving.
+    await t.pump();
+    await t.ensureVisible(find.text('Get Started'));
+    await t.pump();
+    await t.tap(find.text('Get Started'));
+    await t.pumpAndSettle();
     expect(find.text('Discover Movies'), findsOneWidget);
   }
 

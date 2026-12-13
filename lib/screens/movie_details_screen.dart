@@ -1,37 +1,31 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../app_routes.dart';
 import '../models/movie.dart';
+import '../services/library_controller.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 import '../widgets/chips/genre_chip.dart';
 import '../widgets/chips/movie_rating_chip.dart';
 import '../widgets/movie_grid.dart';
 
-class MovieDetailsScreen extends StatefulWidget {
+class MovieDetailsScreen extends StatelessWidget {
   const MovieDetailsScreen({
     required this.movie,
-    required this.saved,
-    required this.favorite,
-    required this.onSave,
-    required this.onFavorite,
-    required this.viewList,
+    required this.library,
+    this.heroTag,
     super.key,
   });
   final Movie movie;
-  final bool saved, favorite;
-  final ValueChanged<bool> onSave, onFavorite;
-  final VoidCallback viewList;
-  @override
-  State<MovieDetailsScreen> createState() => _MovieDetailsScreenState();
-}
+  final LibraryController library;
 
-class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
-  late bool saved = widget.saved;
-  late bool favorite = widget.favorite;
+  /// Matches the tapped poster, so it flies into place.
+  final String? heroTag;
 
-  void toggleSaved() {
-    setState(() => saved = !saved);
-    widget.onSave(saved);
+  void toggleSaved(BuildContext context) {
+    final saved = !library.isSaved(movie);
+    library.setSaved(movie, saved);
     ScaffoldMessenger.of(context)
       ..removeCurrentSnackBar()
       ..showSnackBar(
@@ -51,7 +45,9 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
           action: SnackBarAction(
             label: 'View',
             onPressed: () {
-              if (mounted) widget.viewList();
+              if (context.mounted) {
+                Navigator.pop(context, viewWatchlistResult);
+              }
             },
           ),
         ),
@@ -59,8 +55,18 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final movie = widget.movie;
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: library,
+    builder: (context, _) => buildPage(context),
+  );
+
+  Widget buildPage(BuildContext context) {
+    final saved = library.isSaved(movie);
+    final favorite = library.isFavorite(movie);
+    final poster = Card(
+      clipBehavior: Clip.antiAlias,
+      child: artwork(movie.poster),
+    );
     final type = Theme.of(context).textTheme;
     final facts = {
       'Release Date': movie.releaseDate,
@@ -111,13 +117,18 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
                             tooltip: favorite
                                 ? 'Remove favorite'
                                 : 'Add favorite',
-                            onPressed: () {
-                              setState(() => favorite = !favorite);
-                              widget.onFavorite(favorite);
-                            },
-                            icon: Icon(
-                              favorite ? Icons.favorite : Icons.favorite_border,
-                              color: favorite ? AppColors.cyan : Colors.white,
+                            onPressed: () =>
+                                library.setFavorite(movie, !favorite),
+                            icon: AnimatedScale(
+                              scale: favorite ? 1.2 : 1,
+                              duration: AppMotion.stateChange,
+                              curve: Curves.easeOutBack,
+                              child: Icon(
+                                favorite
+                                    ? Icons.favorite
+                                    : Icons.favorite_border,
+                                color: favorite ? AppColors.cyan : Colors.white,
+                              ),
                             ),
                           ),
                         ],
@@ -132,10 +143,9 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
                         SizedBox(
                           width: 112,
                           height: 168,
-                          child: Card(
-                            clipBehavior: Clip.antiAlias,
-                            child: artwork(movie.poster),
-                          ),
+                          child: heroTag == null
+                              ? poster
+                              : Hero(tag: heroTag!, child: poster),
                         ),
                         const SizedBox(width: 16),
                         Expanded(
@@ -226,7 +236,7 @@ class _MovieDetailsScreenState extends State<MovieDetailsScreen> {
                           side: const BorderSide(color: AppColors.success),
                         )
                       : null,
-                  onPressed: toggleSaved,
+                  onPressed: () => toggleSaved(context),
                   icon: Icon(
                     saved ? Icons.bookmark_added : Icons.bookmark_add_outlined,
                   ),

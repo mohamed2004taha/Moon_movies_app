@@ -1,12 +1,43 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_assets.dart';
 import '../theme/app_colors.dart';
 import '../widgets/chips/movie_rating_chip.dart';
 
-class WelcomeScreen extends StatelessWidget {
+class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({required this.onStart, super.key});
-  final VoidCallback onStart;
+  final ValueChanged<BuildContext> onStart;
+
+  @override
+  State<WelcomeScreen> createState() => _WelcomeScreenState();
+}
+
+class _WelcomeScreenState extends State<WelcomeScreen>
+    with SingleTickerProviderStateMixin {
+  /// Moves the poster stack gently up and down.
+  late final float = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 3),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Respect the system setting for reduced motion.
+    if (MediaQuery.disableAnimationsOf(context)) {
+      float.stop();
+    } else if (!float.isAnimating) {
+      float.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    float.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -46,28 +77,38 @@ class WelcomeScreen extends StatelessWidget {
                           ),
                         ],
                       ),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 24),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: SizedBox(
-                            width: 342,
-                            height: 290,
-                            child: Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                Positioned(
-                                  left: 12,
-                                  top: 20,
-                                  child: _Poster('harbor', -.105),
-                                ),
-                                Positioned(
-                                  right: 12,
-                                  top: 20,
-                                  child: _Poster('crimson', .105),
-                                ),
-                                _Poster('orbital', 0),
-                              ],
+                      AnimatedBuilder(
+                        animation: float,
+                        builder: (context, child) => Transform.translate(
+                          offset: Offset(
+                            0,
+                            -8 * math.sin(float.value * math.pi),
+                          ),
+                          child: child,
+                        ),
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 24),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: SizedBox(
+                              width: 342,
+                              height: 290,
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  Positioned(
+                                    left: 12,
+                                    top: 20,
+                                    child: _Poster('harbor', -.105),
+                                  ),
+                                  Positioned(
+                                    right: 12,
+                                    top: 20,
+                                    child: _Poster('crimson', .105),
+                                  ),
+                                  _Poster('orbital', 0),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -92,7 +133,7 @@ class WelcomeScreen extends StatelessWidget {
                           SizedBox(
                             width: double.infinity,
                             child: FilledButton.icon(
-                              onPressed: onStart,
+                              onPressed: () => widget.onStart(context),
                               iconAlignment: IconAlignment.end,
                               icon: const Icon(Icons.arrow_forward, size: 20),
                               label: const Text('Get Started'),
