@@ -64,3 +64,7 @@ dart test
 ```
 
 The tests use a fake TMDB, so they need no key or network.
+
+## TMDB attribution
+
+TMDB's terms ask apps to credit them. Keep this line in the app's About screen or store listing: "This product uses the TMDB API but is not endorsed or certified by TMDB."
