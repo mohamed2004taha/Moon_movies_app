@@ -1,12 +1,17 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_assets.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 
-const teamMembers = ['Yahya', 'Wafaa', 'Yassin', 'Mohamed'];
+const teamMembers = [
+  'Yahya Shaalan',
+  'Wafaa Ibrahim',
+  'Yasin Samy',
+  'Mohamed Taha',
+];
 
+// Rolls the team in like the end credits of a film.
 class AboutScreen extends StatefulWidget {
   const AboutScreen({super.key});
 
@@ -15,46 +20,34 @@ class AboutScreen extends StatefulWidget {
 }
 
 class _AboutScreenState extends State<AboutScreen>
-    with TickerProviderStateMixin {
-  late final entrance = AnimationController(
+    with SingleTickerProviderStateMixin {
+  late final credits = AnimationController(
     vsync: this,
-    duration: Duration(milliseconds: 500 + 250 * teamMembers.length),
-  );
-
-  late final glow = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 3),
+    duration: const Duration(milliseconds: 1600),
   );
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (MediaQuery.disableAnimationsOf(context)) {
-      entrance.value = 1;
-      glow.stop();
+      credits.value = 1;
     } else {
-      entrance.forward();
-      if (!glow.isAnimating) glow.repeat();
+      credits.forward();
     }
   }
 
   @override
   void dispose() {
-    entrance.dispose();
-    glow.dispose();
+    credits.dispose();
     super.dispose();
   }
 
-  // Each member gets their own slice of the entrance animation.
-  Animation<double> slice(int index) {
-    final step = 1 / (teamMembers.length + 1);
+  // The title comes first (slot 0), then each name in its own slot.
+  Animation<double> slot(int index) {
+    final step = 1 / (teamMembers.length + 2);
     return CurvedAnimation(
-      parent: entrance,
-      curve: Interval(
-        step * index,
-        step * (index + 2),
-        curve: Curves.easeOutCubic,
-      ),
+      parent: credits,
+      curve: Interval(step * index, step * (index + 2), curve: Curves.easeOut),
     );
   }
 
@@ -70,15 +63,29 @@ class _AboutScreenState extends State<AboutScreen>
               child: Center(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(AppSpacing.extraLarge),
-                  child: Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: AppSpacing.large,
-                    runSpacing: AppSpacing.large,
+                  child: Column(
                     children: [
+                      _Reveal(
+                        animation: slot(0),
+                        child: Column(
+                          children: [
+                            Image.asset(AppAssets.emblem, width: 40),
+                            const SizedBox(height: AppSpacing.medium),
+                            Text(
+                              'MADE BY',
+                              style: type.labelLarge?.copyWith(
+                                color: AppColors.secondaryText,
+                                letterSpacing: 4,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.extraLarge),
                       for (final (index, name) in teamMembers.indexed)
-                        _Entrance(
-                          animation: slice(index),
-                          child: _MemberCard(name: name, glow: glow),
+                        _Reveal(
+                          animation: slot(index + 1),
+                          child: _CreditName(name, animation: slot(index + 1)),
                         ),
                     ],
                   ),
@@ -104,8 +111,8 @@ class _AboutScreenState extends State<AboutScreen>
   }
 }
 
-class _Entrance extends StatelessWidget {
-  const _Entrance({required this.animation, required this.child});
+class _Reveal extends StatelessWidget {
+  const _Reveal({required this.animation, required this.child});
   final Animation<double> animation;
   final Widget child;
 
@@ -114,7 +121,7 @@ class _Entrance extends StatelessWidget {
     opacity: animation,
     child: SlideTransition(
       position: Tween(
-        begin: const Offset(0, 0.25),
+        begin: const Offset(0, 0.3),
         end: Offset.zero,
       ).animate(animation),
       child: child,
@@ -122,70 +129,36 @@ class _Entrance extends StatelessWidget {
   );
 }
 
-class _MemberCard extends StatelessWidget {
-  const _MemberCard({required this.name, required this.glow});
+// A name with a thin line under it that draws in from the center.
+class _CreditName extends StatelessWidget {
+  const _CreditName(this.name, {required this.animation});
   final String name;
-  final Animation<double> glow;
+  final Animation<double> animation;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 132,
-    child: Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.extraLarge),
-        child: Column(
-          children: [
-            _Avatar(initial: name.characters.first, glow: glow),
-            const SizedBox(height: AppSpacing.medium),
-            Text(name, style: Theme.of(context).textTheme.titleMedium),
-          ],
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: AppSpacing.medium),
+    child: Column(
+      children: [
+        Text(
+          name,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.headlineSmall,
         ),
-      ),
-    ),
-  );
-}
-
-class _Avatar extends StatelessWidget {
-  const _Avatar({required this.initial, required this.glow});
-  final String initial;
-  final Animation<double> glow;
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: glow,
-    builder: (context, child) => Container(
-      width: 76,
-      height: 76,
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: SweepGradient(
-          transform: GradientRotation(glow.value * 2 * math.pi),
-          colors: const [AppColors.primary, AppColors.cyan, AppColors.primary],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.cyan.withValues(
-              alpha: 0.15 + 0.2 * math.sin(glow.value * math.pi),
+        const SizedBox(height: AppSpacing.small),
+        SizeTransition(
+          sizeFactor: animation,
+          axis: Axis.horizontal,
+          child: Container(
+            width: 56,
+            height: 2,
+            decoration: BoxDecoration(
+              color: AppColors.cyan,
+              borderRadius: BorderRadius.circular(1),
             ),
-            blurRadius: 18,
           ),
-        ],
-      ),
-      child: child,
-    ),
-    child: DecoratedBox(
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        color: AppColors.primarySurface,
-      ),
-      child: Center(
-        child: Text(
-          initial,
-          style: Theme.of(context).textTheme.headlineMedium
-              ?.copyWith(color: AppColors.cyan),
         ),
-      ),
+      ],
     ),
   );
 }

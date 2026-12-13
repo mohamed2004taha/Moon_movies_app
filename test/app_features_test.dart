@@ -190,14 +190,18 @@ void main() {
   testWidgets('the about screen introduces the team', (t) async {
     await start(t);
     await t.tap(find.byTooltip('About'));
-    // The avatars glow forever, so pump a fixed time instead of settling.
-    await t.pump();
-    await t.pump(const Duration(seconds: 2));
+    await t.pumpAndSettle();
     expect(find.text('Our Team'), findsOneWidget);
     for (final name in teamMembers) {
       expect(find.text(name), findsOneWidget);
     }
-    expect(teamMembers, ['Yahya', 'Wafaa', 'Yassin', 'Mohamed']);
+    expect(teamMembers, [
+      'Yahya Shaalan',
+      'Wafaa Ibrahim',
+      'Yasin Samy',
+      'Mohamed Taha',
+    ]);
+    expect(find.text('MADE BY'), findsOneWidget);
     expect(find.textContaining('not endorsed or certified by TMDB'), findsOne);
   });
 
