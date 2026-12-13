@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:moon_app/models/genre.dart';
 import 'package:moon_app/models/movie.dart';
 import 'package:moon_app/services/api_movie_repository.dart';
 import 'package:moon_app/services/movie_repository.dart';
@@ -85,6 +86,32 @@ void main() {
               200,
             );
           }
+          if (path == '/v1/suggest') {
+            return http.Response(
+              jsonEncode({
+                'items': [
+                  {
+                    'id': '7',
+                    'title': 'Orbital Horizon',
+                    'year': 2025,
+                    'posterUrl': null,
+                    'rating': 8.4,
+                  },
+                ],
+              }),
+              200,
+            );
+          }
+          if (path == '/v1/genres') {
+            return http.Response(
+              jsonEncode({
+                'items': [
+                  {'id': 28, 'name': 'Action'},
+                ],
+              }),
+              200,
+            );
+          }
           if (path == '/v1/movies/broken') {
             return http.Response(
               '{"code":"SERVICE_UNAVAILABLE","message":"Later."}',
@@ -111,6 +138,28 @@ void main() {
         {'q': 'orbital', 'pageSize': '40'},
         {'pageSize': '40'},
         {'collection': 'popular', 'pageSize': '40'},
+      ]);
+    });
+
+    test('suggestions, genres and genre pages', () async {
+      final suggestion = (await repository.suggest(' orb ')).single;
+      expect(suggestion.title, 'Orbital Horizon');
+      expect(suggestion.year, 2025);
+      expect(suggestion.poster, isNull);
+
+      final genre = (await repository.genres()).single;
+      expect((genre.id, genre.name), (28, 'Action'));
+
+      final page = await repository.byGenre(
+        const Genre(id: 28, name: 'Action'),
+        page: 2,
+      );
+      expect(page.movies.single.id, '5');
+      expect(page.hasMore, isFalse);
+      expect(requests.map((uri) => uri.queryParameters), [
+        {'q': 'orb', 'limit': '8'},
+        {},
+        {'genre': '28', 'page': '2', 'pageSize': '20'},
       ]);
     });
 

@@ -3,7 +3,9 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../models/genre.dart';
 import '../models/movie.dart';
+import '../models/suggestion.dart';
 import 'movie_repository.dart';
 
 /// Error from the Moon API, carrying its JSON `code` when there is one.
@@ -30,6 +32,8 @@ class ApiMovieRepository implements MovieRepository {
   final Uri _base;
   final http.Client _client;
   final int pageSize;
+
+  static const genrePageSize = 20;
   final Duration timeout;
 
   @override
@@ -52,9 +56,41 @@ class ApiMovieRepository implements MovieRepository {
   Future<List<Movie>> collection(MovieCollection collection) =>
       _page({'collection': collection.name});
 
-  /// Fetches one movie by ID.
+  @override
   Future<Movie> movie(String id) async =>
       Movie.fromApi(await _get('movies/${Uri.encodeComponent(id)}'));
+
+  @override
+  Future<List<MovieSuggestion>> suggest(String query) async {
+    final json = await _get('suggest', {'q': query.trim(), 'limit': '8'});
+    return [
+      for (final item in json['items'] as List? ?? const [])
+        MovieSuggestion.fromApi(item as Map<String, dynamic>),
+    ];
+  }
+
+  @override
+  Future<List<Genre>> genres() async {
+    final json = await _get('genres');
+    return [
+      for (final item in json['items'] as List? ?? const [])
+        Genre.fromApi(item as Map<String, dynamic>),
+    ];
+  }
+
+  @override
+  Future<MoviePage> byGenre(Genre genre, {int page = 1}) async {
+    final json = await _get('movies', {
+      'genre': '${genre.id}',
+      'page': '$page',
+      'pageSize': '$genrePageSize',
+    });
+    final total = (json['total'] as num?)?.toInt() ?? 0;
+    return (
+      movies: _movies(json['items']),
+      hasMore: page * genrePageSize < total,
+    );
+  }
 
   Future<List<Movie>> _page(Map<String, String> query) async {
     final json = await _get('movies', {...query, 'pageSize': '$pageSize'});

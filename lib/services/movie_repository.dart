@@ -1,6 +1,11 @@
+import '../models/genre.dart';
 import '../models/movie.dart';
+import '../models/suggestion.dart';
 
 enum MovieCollection { trending, popular }
+
+/// One page of a long list. [hasMore] says whether another page exists.
+typedef MoviePage = ({List<Movie> movies, bool hasMore});
 
 abstract interface class MovieRepository {
   Future<MovieFeed> discover();
@@ -10,6 +15,16 @@ abstract interface class MovieRepository {
 
   /// The full list behind a Home section's See All.
   Future<List<Movie>> collection(MovieCollection collection);
+
+  Future<Movie> movie(String id);
+
+  /// A few quick matches for the text typed so far.
+  Future<List<MovieSuggestion>> suggest(String query);
+
+  Future<List<Genre>> genres();
+
+  /// [page] starts at 1.
+  Future<MoviePage> byGenre(Genre genre, {int page = 1});
 }
 
 class DemoMovieRepository implements MovieRepository {
@@ -94,6 +109,41 @@ class DemoMovieRepository implements MovieRepository {
       MovieCollection.popular => feed.popular,
     };
   }
+
+  @override
+  Future<Movie> movie(String id) async => movies.firstWhere(
+    (movie) => movie.id == id,
+    orElse: () => throw StateError('No demo movie has the ID "$id".'),
+  );
+
+  @override
+  Future<List<MovieSuggestion>> suggest(String query) async => [
+    for (final movie in rankByTitle(movies, query, (movie) => movie.title))
+      MovieSuggestion(
+        id: movie.id,
+        title: movie.title,
+        rating: movie.rating,
+        year: int.tryParse(movie.year),
+        poster: movie.poster,
+      ),
+  ];
+
+  @override
+  Future<List<Genre>> genres() async {
+    final names = {for (final movie in movies) ...movie.genres};
+    return [
+      for (final (index, name) in names.indexed)
+        Genre(id: index + 1, name: name),
+    ];
+  }
+
+  @override
+  Future<MoviePage> byGenre(Genre genre, {int page = 1}) async => (
+    movies: page == 1
+        ? movies.where((movie) => movie.genres.contains(genre.name)).toList()
+        : <Movie>[],
+    hasMore: false,
+  );
 
   @override
   Future<List<Movie>> search(String title) async {

@@ -1,12 +1,17 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/movie.dart';
+import '../models/suggestion.dart';
 import '../services/movie_repository.dart';
 import '../theme/app_colors.dart';
 import '../widgets/movie_grid.dart';
 import '../widgets/states/empty_state.dart';
 import '../widgets/states/error_state.dart';
 import '../widgets/states/loading_state.dart';
+import '../widgets/suggestion_list.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({required this.repository, required this.open, super.key});
@@ -25,13 +30,129 @@ class SearchScreenState extends State<SearchScreen> {
   MovieCollection? collection;
   Future<List<Movie>>? results;
 
+  static const suggestDelay = Duration(milliseconds: 250);
+  final suggestionsOverlay = OverlayPortalController();
+  final fieldLink = LayerLink();
+  double fieldWidth = 0;
+  List<MovieSuggestion> suggestions = const [];
+  String suggestedFor = '';
+  int highlighted = -1;
+  Timer? suggestTimer;
+
+  /// Bumped on every request so a slow, older reply cannot replace a newer
+  /// one.
+  int suggestRequest = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    focus.onKeyEvent = handleKey;
+    focus.addListener(() {
+      if (!focus.hasFocus) hideSuggestions();
+    });
+  }
+
   @override
   void dispose() {
+    suggestTimer?.cancel();
     input.dispose();
     focus.dispose();
     scroll.dispose();
     super.dispose();
   }
+
+  void textChanged(String text) {
+    if (invalid) setState(() => invalid = false);
+    suggestTimer?.cancel();
+    final query = text.trim();
+    if (query.isEmpty) {
+      hideSuggestions();
+      return;
+    }
+    suggestTimer = Timer(suggestDelay, () => fetchSuggestions(query));
+  }
+
+  Future<void> fetchSuggestions(String query) async {
+    final request = ++suggestRequest;
+    List<MovieSuggestion> found;
+    try {
+      found = await widget.repository.suggest(query);
+    } on Object {
+      found = const [];
+    }
+    if (!mounted || request != suggestRequest) return;
+    setState(() {
+      suggestions = found;
+      suggestedFor = query;
+      highlighted = -1;
+    });
+    if (found.isNotEmpty && focus.hasFocus) {
+      suggestionsOverlay.show();
+    } else {
+      suggestionsOverlay.hide();
+    }
+  }
+
+  void hideSuggestions() {
+    suggestTimer?.cancel();
+    suggestRequest++;
+    if (suggestionsOverlay.isShowing) suggestionsOverlay.hide();
+    if (highlighted != -1 && mounted) setState(() => highlighted = -1);
+  }
+
+  KeyEventResult handleKey(FocusNode node, KeyEvent event) {
+    if (event is KeyUpEvent || !suggestionsOverlay.isShowing) {
+      return KeyEventResult.ignored;
+    }
+    final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.escape) {
+      hideSuggestions();
+      return KeyEventResult.handled;
+    }
+    final step = switch (key) {
+      LogicalKeyboardKey.arrowDown => 1,
+      LogicalKeyboardKey.arrowUp => -1,
+      _ => 0,
+    };
+    if (step == 0) return KeyEventResult.ignored;
+    setState(() {
+      highlighted = (highlighted + step).clamp(-1, suggestions.length - 1);
+    });
+    return KeyEventResult.handled;
+  }
+
+  Future<void> openSuggestion(MovieSuggestion suggestion) async {
+    hideSuggestions();
+    focus.unfocus();
+    try {
+      widget.open(await widget.repository.movie(suggestion.id));
+    } on Object {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open this movie.')),
+      );
+    }
+  }
+
+  Widget buildSuggestions(BuildContext context) => CompositedTransformFollower(
+    link: fieldLink,
+    targetAnchor: Alignment.bottomLeft,
+    offset: const Offset(0, 4),
+    child: Align(
+      alignment: Alignment.topLeft,
+      child: TextFieldTapRegion(
+        child: SizedBox(
+          width: fieldWidth,
+          child: SuggestionList(
+            suggestions: suggestions,
+            query: suggestedFor,
+            highlighted: highlighted,
+            onSelected: openSuggestion,
+          ),
+        ),
+      ),
+    ),
+  );
 
   void showCollection(MovieCollection collection) {
     input.clear();
@@ -54,6 +175,11 @@ class SearchScreenState extends State<SearchScreen> {
   };
 
   void submit() {
+    if (suggestionsOverlay.isShowing && highlighted >= 0) {
+      openSuggestion(suggestions[highlighted]);
+      return;
+    }
+    hideSuggestions();
     final title = input.text.trim();
     if (title.isEmpty) {
       setState(() => invalid = true);
@@ -73,36 +199,47 @@ class SearchScreenState extends State<SearchScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: TextField(
-              controller: input,
-              focusNode: focus,
-              textInputAction: TextInputAction.search,
-              onSubmitted: (_) => submit(),
-              onChanged: (_) {
-                if (invalid) setState(() => invalid = false);
-              },
-              style: const TextStyle(color: Colors.white, fontSize: 14),
-              decoration: InputDecoration(
-                hintText: 'Search movies by title...',
-                prefixIcon: const Icon(Icons.search),
-                errorText: invalid
-                    ? 'Please enter a movie title to search.'
-                    : null,
-                errorMaxLines: 3,
-                suffixIcon: IconButton(
-                  tooltip: 'Clear search',
-                  style: IconButton.styleFrom(
-                    side: BorderSide.none,
-                    backgroundColor: Colors.transparent,
+            child: LayoutBuilder(
+              builder: (context, box) {
+                fieldWidth = box.maxWidth;
+                return OverlayPortal(
+                  controller: suggestionsOverlay,
+                  overlayChildBuilder: buildSuggestions,
+                  child: CompositedTransformTarget(
+                    link: fieldLink,
+                    child: TextField(
+                      controller: input,
+                      focusNode: focus,
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: (_) => submit(),
+                      onChanged: textChanged,
+                      style: const TextStyle(color: Colors.white, fontSize: 14),
+                      decoration: InputDecoration(
+                        hintText: 'Search movies by title...',
+                        prefixIcon: const Icon(Icons.search),
+                        errorText: invalid
+                            ? 'Please enter a movie title to search.'
+                            : null,
+                        errorMaxLines: 3,
+                        suffixIcon: IconButton(
+                          tooltip: 'Clear search',
+                          style: IconButton.styleFrom(
+                            side: BorderSide.none,
+                            backgroundColor: Colors.transparent,
+                          ),
+                          onPressed: () {
+                            input.clear();
+                            hideSuggestions();
+                            load('');
+                            focus.requestFocus();
+                          },
+                          icon: const Icon(Icons.close, size: 18),
+                        ),
+                      ),
+                    ),
                   ),
-                  onPressed: () {
-                    input.clear();
-                    load('');
-                    focus.requestFocus();
-                  },
-                  icon: const Icon(Icons.close, size: 18),
-                ),
-              ),
+                );
+              },
             ),
           ),
           const SizedBox(width: 8),
