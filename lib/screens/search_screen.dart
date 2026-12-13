@@ -26,7 +26,8 @@ class SearchScreenState extends State<SearchScreen> {
   final focus = FocusNode();
   final scroll = ScrollController();
   String query = '';
-  bool invalid = false;
+  final formKey = GlobalKey<FormState>();
+  final fieldKey = GlobalKey<FormFieldState<String>>();
   MovieCollection? collection;
   Future<List<Movie>>? results;
 
@@ -62,7 +63,10 @@ class SearchScreenState extends State<SearchScreen> {
   }
 
   void textChanged(String text) {
-    if (invalid) setState(() => invalid = false);
+    // Clear a shown error as soon as the user types again.
+    if (fieldKey.currentState?.hasError ?? false) {
+      fieldKey.currentState!.validate();
+    }
     suggestTimer?.cancel();
     final query = text.trim();
     if (query.isEmpty) {
@@ -155,6 +159,7 @@ class SearchScreenState extends State<SearchScreen> {
   );
 
   void showCollection(MovieCollection collection) {
+    formKey.currentState?.reset();
     input.clear();
     load('', collection: collection);
   }
@@ -162,7 +167,6 @@ class SearchScreenState extends State<SearchScreen> {
   void load(String title, {MovieCollection? collection}) {
     if (scroll.hasClients) scroll.jumpTo(0);
     setState(() {
-      invalid = false;
       query = title;
       this.collection = collection;
       results = null;
@@ -180,77 +184,85 @@ class SearchScreenState extends State<SearchScreen> {
       return;
     }
     hideSuggestions();
-    final title = input.text.trim();
-    if (title.isEmpty) {
-      setState(() => invalid = true);
+    if (!formKey.currentState!.validate()) {
       focus.requestFocus();
       return;
     }
     focus.unfocus();
-    load(title);
+    load(input.text.trim());
   }
+
+  static String? validateTitle(String? value) => (value ?? '').trim().isEmpty
+      ? 'Please enter a movie title to search.'
+      : null;
 
   @override
   Widget build(BuildContext context) => ListView(
     controller: scroll,
     padding: const EdgeInsets.all(16),
     children: [
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, box) {
-                fieldWidth = box.maxWidth;
-                return OverlayPortal(
-                  controller: suggestionsOverlay,
-                  overlayChildBuilder: buildSuggestions,
-                  child: CompositedTransformTarget(
-                    link: fieldLink,
-                    child: TextField(
-                      controller: input,
-                      focusNode: focus,
-                      textInputAction: TextInputAction.search,
-                      onSubmitted: (_) => submit(),
-                      onChanged: textChanged,
-                      style: const TextStyle(color: Colors.white, fontSize: 14),
-                      decoration: InputDecoration(
-                        hintText: 'Search movies by title...',
-                        prefixIcon: const Icon(Icons.search),
-                        errorText: invalid
-                            ? 'Please enter a movie title to search.'
-                            : null,
-                        errorMaxLines: 3,
-                        suffixIcon: IconButton(
-                          tooltip: 'Clear search',
-                          style: IconButton.styleFrom(
-                            side: BorderSide.none,
-                            backgroundColor: Colors.transparent,
+      Form(
+        key: formKey,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  fieldWidth = box.maxWidth;
+                  return OverlayPortal(
+                    controller: suggestionsOverlay,
+                    overlayChildBuilder: buildSuggestions,
+                    child: CompositedTransformTarget(
+                      link: fieldLink,
+                      child: TextFormField(
+                        key: fieldKey,
+                        controller: input,
+                        focusNode: focus,
+                        textInputAction: TextInputAction.search,
+                        onFieldSubmitted: (_) => submit(),
+                        validator: validateTitle,
+                        onChanged: textChanged,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'Search movies by title...',
+                          prefixIcon: const Icon(Icons.search),
+                          errorMaxLines: 3,
+                          suffixIcon: IconButton(
+                            tooltip: 'Clear search',
+                            style: IconButton.styleFrom(
+                              side: BorderSide.none,
+                              backgroundColor: Colors.transparent,
+                            ),
+                            onPressed: () {
+                              formKey.currentState!.reset();
+                              input.clear();
+                              hideSuggestions();
+                              load('');
+                              focus.requestFocus();
+                            },
+                            icon: const Icon(Icons.close, size: 18),
                           ),
-                          onPressed: () {
-                            input.clear();
-                            hideSuggestions();
-                            load('');
-                            focus.requestFocus();
-                          },
-                          icon: const Icon(Icons.close, size: 18),
                         ),
                       ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
+            const SizedBox(width: 8),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+              ),
+              onPressed: submit,
+              child: const Text('Search'),
             ),
-            onPressed: submit,
-            child: const Text('Search'),
-          ),
-        ],
+          ],
+        ),
       ),
       const SizedBox(height: 18),
       FutureBuilder(

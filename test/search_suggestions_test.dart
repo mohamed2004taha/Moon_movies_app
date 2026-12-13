@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:moon_app/app.dart';
 import 'package:moon_app/models/suggestion.dart';
+import 'package:moon_app/screens/search_screen.dart';
 import 'package:moon_app/services/movie_repository.dart';
 import 'package:moon_app/widgets/suggestion_list.dart';
 
@@ -100,6 +101,26 @@ void main() {
     await t.pumpAndSettle();
     expect(inSuggestions('Orbital Horizon'), findsOneWidget);
     expect(inSuggestions('Silent Harbor'), findsNothing);
+  });
+
+  testWidgets('the search form validates and clears its error', (t) async {
+    await openSearch(t);
+    expect(find.byType(Form), findsOneWidget);
+    expect(find.byType(TextFormField), findsOneWidget);
+    const message = 'Please enter a movie title to search.';
+    await t.enterText(find.byType(TextField), '   ');
+    await t.tap(find.widgetWithText(FilledButton, 'Search'));
+    await t.pumpAndSettle();
+    expect(find.text(message), findsOneWidget);
+    await t.enterText(find.byType(TextField), 'h');
+    await t.pumpAndSettle();
+    expect(find.text(message), findsNothing);
+  });
+
+  test('the title validator rejects blank input only', () {
+    expect(SearchScreenState.validateTitle(null), isNotNull);
+    expect(SearchScreenState.validateTitle('  '), isNotNull);
+    expect(SearchScreenState.validateTitle(' dune '), isNull);
   });
 
   test('highlights the matched part of a title', () {
