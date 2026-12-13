@@ -1,37 +1,34 @@
 # Moon Movies
 
-Flutter movie discovery app with a welcome screen, featured and trending movies, title search, movie details, favorites and a watchlist with undo.
+A Flutter app for discovering movies, with real data from TMDB.
 
-## Run on Chrome
+## What it does
 
-Developed with Flutter 3.50.2 and Dart 3.14.2. From the repository root, run
+- Browse trending and popular movies
+- Search with live suggestions as you type
+- Explore movies by genre
+- See each movie's details
+- Keep favorites and a watchlist, saved on your device
 
-```sh
-flutter pub get
-flutter run -d chrome
-```
+## Project structure
 
-## Checks
+The Flutter app is in `lib`, and a small Dart API server that talks to TMDB is in `server`.
 
-```sh
-flutter analyze
-flutter test
-```
+## How to run
 
-## Backend
+1. Copy `server/.env.example` to `server/.env` and add your TMDB token.
+2. Start the server: inside `server`, run `dart run bin/server.dart`
+3. Run the app:
+   ```sh
+   flutter run -d chrome --dart-define=MOON_API_URL=http://localhost:8080/v1
+   ```
 
-The [Moon API server](server/README.md) serves real movies from TMDB. Start it, then run the app with its address:
+Without `MOON_API_URL` the app shows five sample movies and needs no token. More on the server is in [server/README.md](server/README.md).
 
-```sh
-flutter run -d chrome --dart-define=MOON_API_URL=http://localhost:8080/v1
-```
+## Team
 
-Without `MOON_API_URL` the app uses five sample movies and bundled artwork, and needs no API key. The watchlist and favorites are saved on the device in both modes.
+Yahya, Wafaa, Yassin and Mohamed
 
-- [Server setup and endpoints](server/README.md)
-- [API contract](docs/moon-api.openapi.json)
-- [API client](lib/services/api_movie_repository.dart) and [demo data](lib/services/movie_repository.dart)
-- [Saved watchlist and favorites](lib/services/library_store.dart)
-- [Frontend handoff and artwork credits](docs/frontend-handoff.md)
+---
 
-Syncing saved movies across devices needs sign-in and is not built yet.
+<sub>Movie data from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</sub>
