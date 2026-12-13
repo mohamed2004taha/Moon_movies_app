@@ -1,11 +1,11 @@
 {
-    "name": "my_flutter_project",
-    "short_name": "my_flutter_project",
+    "name": "Moon Movies",
+    "short_name": "Moon Movies",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#212131",
+    "theme_color": "#212131",
+    "description": "Discover movies and build your watchlist.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
