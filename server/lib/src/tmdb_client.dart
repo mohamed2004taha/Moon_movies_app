@@ -98,5 +98,15 @@ class TmdbClient {
 
   Future<Map<String, dynamic>> movie(String id) => get('movie/$id');
 
+  Future<Map<String, dynamic>> genres() => get('genre/movie/list');
+
+  Future<Map<String, dynamic>> byGenre(int genre, {int page = 1}) =>
+      get('discover/movie', {
+        'with_genres': '$genre',
+        'sort_by': 'popularity.desc',
+        'include_adult': 'false',
+        'page': '$page',
+      });
+
   void close() => _http.close();
 }

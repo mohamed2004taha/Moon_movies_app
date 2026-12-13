@@ -11,19 +11,29 @@ import 'package:test/test.dart';
 class FakeTmdb {
   bool down = false;
   int detailCalls = 0;
+  int genreListCalls = 0;
   String? lastAuth;
 
   final movies = <int, Map<String, Object?>>{
     for (var i = 1; i <= 45; i++)
       i: {
         'id': i,
-        'title': i == 7 ? 'Orbital Horizon' : 'Movie $i',
+        'title': switch (i) {
+          7 => 'Orbital Horizon',
+          8 => 'Nova',
+          9 => 'Nova Station',
+          10 => 'The Nova Years',
+          11 => 'Supernova',
+          12 => 'Nova Rising',
+          _ => 'Movie $i',
+        },
         'poster_path': i == 13 ? null : '/p$i.jpg',
         'backdrop_path': i == 1 ? null : '/b$i.jpg',
         'overview': 'Overview $i',
         'tagline': i == 2 ? 'Tagline two' : '',
         'genres': [
           {'id': 1, 'name': 'Drama'},
+          if (i % 3 == 0) {'id': 2, 'name': 'Comedy'},
         ],
         'vote_average': 7.456,
         'vote_count': 1000 + i,
@@ -48,6 +58,9 @@ class FakeTmdb {
             'id': id,
             'title': movies[id]!['title'],
             'poster_path': movies[id]!['poster_path'],
+            'release_date': movies[id]!['release_date'],
+            'vote_average': movies[id]!['vote_average'],
+            'vote_count': movies[id]!['vote_count'],
           },
       ],
     };
@@ -68,6 +81,20 @@ class FakeTmdb {
       body = _page([
         for (final e in movies.entries)
           if ('${e.value['title']}'.toLowerCase().contains(q)) e.key,
+      ], page);
+    } else if (path == 'genre/movie/list') {
+      genreListCalls++;
+      body = {
+        'genres': [
+          {'id': 1, 'name': 'Drama'},
+          {'id': 2, 'name': 'Comedy'},
+        ],
+      };
+    } else if (path == 'discover/movie') {
+      final genre = request.url.queryParameters['with_genres'];
+      body = _page([
+        for (var i = 1; i <= 45; i++)
+          if (genre == '1' || (genre == '2' && i % 3 == 0)) i,
       ], page);
     } else if (path.startsWith('movie/')) {
       detailCalls++;
@@ -280,6 +307,78 @@ void main() {
       ),
     );
     expect(preflight.statusCode, 204);
+  });
+
+  test('suggests titles with exact and prefix matches first', () async {
+    final (status, body, _) = await get('/v1/suggest?q=%20NOVA%20');
+    expect(status, 200);
+    final items = body['items'] as List;
+    expect(
+      [for (final m in items) m['title']],
+      ['Nova', 'Nova Rising', 'Nova Station', 'The Nova Years', 'Supernova'],
+      reason: 'exact, then prefixes by vote count, then the rest',
+    );
+    expect(items.first, {
+      'id': '8',
+      'title': 'Nova',
+      'year': 2025,
+      'posterUrl': 'https://image.tmdb.org/t/p/w92/p8.jpg',
+      'rating': 7.5,
+    });
+    expect(tmdb.detailCalls, 0, reason: 'suggestions skip detail calls');
+  });
+
+  test('limits suggestions and validates the query', () async {
+    final (_, body, _) = await get('/v1/suggest?q=movie&limit=3');
+    expect(body['items'], hasLength(3));
+    for (final query in ['', 'q=', 'q=%20', 'q=a&limit=0', 'q=a&limit=21']) {
+      final (status, error, _) = await get('/v1/suggest?$query');
+      expect(status, 400, reason: query);
+      expect(error['code'], isNotEmpty);
+    }
+  });
+
+  test('a suggestion without a poster has a null posterUrl', () async {
+    final (_, body, _) = await get('/v1/suggest?q=movie%2013');
+    expect(body['items'][0]['posterUrl'], isNull);
+  });
+
+  test('lists genres and caches them', () async {
+    final (status, body, _) = await get('/v1/genres');
+    expect(status, 200);
+    expect(body['items'], [
+      {'id': 1, 'name': 'Drama'},
+      {'id': 2, 'name': 'Comedy'},
+    ]);
+    await get('/v1/genres');
+    expect(tmdb.genreListCalls, 1);
+  });
+
+  test('pages through a genre', () async {
+    final (_, first, _) = await get('/v1/movies?genre=2&pageSize=10');
+    final (_, second, _) = await get('/v1/movies?genre=2&page=2&pageSize=10');
+    expect(first['total'], 15);
+    expect(
+      [for (final m in first['items']) m['id']],
+      [for (var i = 3; i <= 30; i += 3) '$i'],
+    );
+    expect(
+      [for (final m in second['items']) m['id']],
+      [for (var i = 33; i <= 45; i += 3) '$i'],
+    );
+  });
+
+  test('rejects a bad or combined genre', () async {
+    for (final query in [
+      'genre=0',
+      'genre=x',
+      'genre=2&q=movie',
+      'genre=2&collection=popular',
+    ]) {
+      final (status, body, _) = await get('/v1/movies?$query');
+      expect(status, 400, reason: query);
+      expect(body['code'], isNotEmpty);
+    }
   });
 
   test('uses api_key for v3 keys', () async {

@@ -14,12 +14,37 @@ Handler buildHandler(
   final router = Router(notFoundHandler: (_) => _error(_routeNotFound))
     ..get('/healthz', (Request _) => _json({'status': 'ok'}))
     ..get('/v1/discover', (Request _) async => _json(await catalog.discover()))
+    ..get('/v1/suggest', (Request request) async {
+      final params = request.url.queryParameters;
+      final query = _query(params['q']);
+      if (query == null) throw _invalidQuery('Enter at least one character.');
+      return _json(
+        await catalog.suggest(
+          query,
+          limit: _int(params['limit'], 'limit', 8, 1, 20),
+        ),
+      );
+    })
+    ..get('/v1/genres', (Request _) async => _json(await catalog.genres()))
     ..get('/v1/movies', (Request request) async {
       final params = request.url.queryParameters;
+      final query = _query(params['q']);
+      final collection = _collection(params['collection']);
+      final genre = params.containsKey('genre')
+          ? _int(params['genre'], 'genre', 0, 1, 99999999)
+          : null;
+      if (genre != null && (query != null || collection != null)) {
+        throw const ApiException(
+          400,
+          'INVALID_GENRE',
+          'genre cannot be combined with q or collection.',
+        );
+      }
       return _json(
         await catalog.list(
-          query: _query(params['q']),
-          collection: _collection(params['collection']),
+          query: query,
+          collection: collection,
+          genre: genre,
           page: _int(params['page'], 'page', 1, 1, Catalog.tmdbMaxPages),
           pageSize: _int(params['pageSize'], 'pageSize', 20, 1, 50),
         ),

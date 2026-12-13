@@ -30,12 +30,15 @@ class Catalog {
     this.tmdb, {
     Duration listTtl = const Duration(minutes: 10),
     Duration movieTtl = const Duration(hours: 6),
+    Duration genreTtl = const Duration(hours: 24),
   }) : _lists = TtlCache(listTtl),
-       _movies = TtlCache(movieTtl, maxEntries: 5000);
+       _movies = TtlCache(movieTtl, maxEntries: 5000),
+       _genres = TtlCache(genreTtl);
 
   final TmdbClient tmdb;
   final TtlCache<Map<String, dynamic>> _lists;
   final TtlCache<MovieJson?> _movies;
+  final TtlCache<Map<String, dynamic>> _genres;
 
   /// TMDB serves 20 results per page and at most 500 pages.
   static const tmdbPageSize = 20;
@@ -77,16 +80,66 @@ class Catalog {
     };
   }
 
+  /// Quick title suggestions from TMDB's first search page, with no detail
+  /// calls. Exact and prefix title matches come first, the most voted first;
+  /// other matches keep TMDB's relevance order.
+  Future<Map<String, Object>> suggest(String query, {int limit = 8}) =>
+      _guard(() async {
+        final needle = query.toLowerCase();
+        final results = _results(await _searchPage(query, 1));
+        final ranked =
+            [
+              for (final (index, item) in results.indexed)
+                (
+                  item: item,
+                  rank: _matchRank('${item['title']}', needle),
+                  index: index,
+                ),
+            ]..sort((a, b) {
+              if (a.rank != b.rank) return a.rank.compareTo(b.rank);
+              if (a.rank < 2) {
+                final votes = _votes(b.item).compareTo(_votes(a.item));
+                if (votes != 0) return votes;
+              }
+              return a.index.compareTo(b.index);
+            });
+        return {
+          'items': [
+            for (final entry in ranked.take(limit)) _suggestion(entry.item),
+          ],
+        };
+      });
+
+  Future<Map<String, Object>> genres() => _guard(() async {
+    final body = await _genres.get('movie', tmdb.genres);
+    return {
+      'items': [
+        for (final genre in body['genres'] as List<dynamic>? ?? const [])
+          if (genre is Map && genre['id'] is num && genre['name'] != null)
+            {'id': (genre['id'] as num).toInt(), 'name': '${genre['name']}'},
+      ],
+    };
+  });
+
   Future<Map<String, Object>> list({
     String? query,
     Collection? collection,
+    int? genre,
     int page = 1,
     int pageSize = 20,
   }) => _guard(() async {
     final offset = (page - 1) * pageSize;
     final (results, total) = query != null && collection != null
         ? await _filteredCollection(collection, query, offset, pageSize)
-        : await _pagedResults(query, collection, offset, pageSize);
+        : await _pagedResults(
+            switch ((query, genre)) {
+              (final query?, _) => (page) => _searchPage(query, page),
+              (_, final genre?) => (page) => _genrePage(genre, page),
+              _ => (page) => _listPage(collection ?? Collection.popular, page),
+            },
+            offset,
+            pageSize,
+          );
     return {
       'items': await _hydrate(results),
       'page': page,
@@ -120,8 +173,7 @@ class Catalog {
 
   /// Maps the requested window onto TMDB's fixed 20-result pages.
   Future<(List<Map<String, dynamic>>, int)> _pagedResults(
-    String? query,
-    Collection? collection,
+    Future<Map<String, dynamic>> Function(int page) fetchPage,
     int offset,
     int pageSize,
   ) async {
@@ -130,10 +182,7 @@ class Catalog {
     if (first > tmdbMaxPages) return (<Map<String, dynamic>>[], 0);
 
     final pages = await Future.wait([
-      for (var p = first; p <= last && p <= tmdbMaxPages; p++)
-        query != null
-            ? _searchPage(query, p)
-            : _listPage(collection ?? Collection.popular, p),
+      for (var p = first; p <= last && p <= tmdbMaxPages; p++) fetchPage(p),
     ]);
     final results = [for (final page in pages) ..._results(page)];
     final start = offset - (first - 1) * tmdbPageSize;
@@ -159,6 +208,9 @@ class Catalog {
           Collection.popular => tmdb.popular(page: page),
         },
       );
+
+  Future<Map<String, dynamic>> _genrePage(int genre, int page) =>
+      _lists.get('genre:$genre:$page', () => tmdb.byGenre(genre, page: page));
 
   Future<Map<String, dynamic>> _searchPage(String query, int page) =>
       _lists.get(
@@ -197,6 +249,36 @@ class Catalog {
     } on TmdbException {
       throw ApiException.unavailable;
     }
+  }
+
+  /// 0 for an exact title, 1 for a prefix, 2 for anything else.
+  static int _matchRank(String title, String needle) {
+    final lower = title.toLowerCase();
+    if (lower == needle) return 0;
+    return lower.startsWith(needle) ? 1 : 2;
+  }
+
+  static int _votes(Map<String, dynamic> item) =>
+      (item['vote_count'] as num?)?.toInt() ?? 0;
+
+  static MovieJson _suggestion(Map<String, dynamic> item) {
+    final poster = item['poster_path'];
+    final date = '${item['release_date'] ?? ''}';
+    final rating = ((item['vote_average'] as num?)?.toDouble() ?? 0).clamp(
+      0,
+      10,
+    );
+    return {
+      'id': '${item['id']}',
+      'title': '${item['title'] ?? item['original_title'] ?? 'Untitled'}',
+      'year': _datePattern.hasMatch(date)
+          ? int.parse(date.substring(0, 4))
+          : null,
+      'posterUrl': poster is String && poster.isNotEmpty
+          ? '${TmdbClient.imageBase}w92$poster'
+          : null,
+      'rating': (rating * 10).round() / 10,
+    };
   }
 
   static ApiException _notFound(String id) =>
