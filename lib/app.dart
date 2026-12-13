@@ -14,6 +14,7 @@ import 'services/library_store.dart';
 import 'services/movie_repository.dart';
 import 'theme/app_assets.dart';
 import 'theme/app_colors.dart';
+import 'theme/app_spacing.dart';
 import 'theme/app_theme.dart';
 
 class MoonMoviesApp extends StatefulWidget {
@@ -224,23 +225,26 @@ class _LibraryShellState extends State<_LibraryShell> {
               sizing: StackFit.expand,
               index: currentTab.index,
               children: [
-                HomeScreen(
-                  repository: widget.repository,
-                  seeAll: (collection) {
-                    searchKey.currentState?.showCollection(collection);
-                    selectTab(_Tab.search);
-                  },
-                ),
-                SearchScreen(key: searchKey, repository: widget.repository),
-                ExploreScreen(
-                  repository: widget.repository,
-                  active: currentTab == _Tab.explore,
-                ),
-                WatchlistScreen(
-                  movies: library.watchlist,
-                  remove: removeFromWatchlist,
-                  explore: () => selectTab(_Tab.home),
-                ),
+                for (final (index, page) in [
+                  HomeScreen(
+                    repository: widget.repository,
+                    seeAll: (collection) {
+                      searchKey.currentState?.showCollection(collection);
+                      selectTab(_Tab.search);
+                    },
+                  ),
+                  SearchScreen(key: searchKey, repository: widget.repository),
+                  ExploreScreen(
+                    repository: widget.repository,
+                    active: currentTab == _Tab.explore,
+                  ),
+                  WatchlistScreen(
+                    movies: library.watchlist,
+                    remove: removeFromWatchlist,
+                    explore: () => selectTab(_Tab.home),
+                  ),
+                ].indexed)
+                  _TabPage(selected: index == currentTab.index, child: page),
               ],
             ),
           ),
@@ -259,6 +263,27 @@ class _LibraryShellState extends State<_LibraryShell> {
             ),
         ],
       ),
+    ),
+  );
+}
+
+// Fades and lifts the tab in when it's selected. Pages stay alive in the
+// IndexedStack, so scroll position and search text are kept.
+class _TabPage extends StatelessWidget {
+  const _TabPage({required this.selected, required this.child});
+  final bool selected;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedOpacity(
+    opacity: selected ? 1 : 0,
+    duration: AppMotion.surfaceEnter,
+    curve: Curves.easeOut,
+    child: AnimatedSlide(
+      offset: selected ? Offset.zero : const Offset(0, 0.02),
+      duration: AppMotion.surfaceEnter,
+      curve: Curves.easeOut,
+      child: child,
     ),
   );
 }

@@ -153,6 +153,13 @@ abstract final class AppTheme {
           );
         }),
       ),
+      // One calm transition everywhere; it pairs well with the poster Hero.
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          for (final platform in TargetPlatform.values)
+            platform: FadeForwardsPageTransitionsBuilder(),
+        },
+      ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: AppColors.primarySurface,
         selectedItemColor: AppColors.cyan,

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_assets.dart';
@@ -18,7 +16,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
     with SingleTickerProviderStateMixin {
   late final float = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 3),
+    duration: const Duration(seconds: 5),
   );
 
   @override
@@ -81,7 +79,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                         builder: (context, child) => Transform.translate(
                           offset: Offset(
                             0,
-                            -8 * math.sin(float.value * math.pi),
+                            -4 * Curves.easeInOut.transform(float.value),
                           ),
                           child: child,
                         ),
@@ -168,11 +166,11 @@ class _Poster extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(main ? 20 : 16),
-          border: Border.all(color: main ? AppColors.cyan : AppColors.border),
+          border: Border.all(color: AppColors.border),
           boxShadow: const [
             BoxShadow(
-              color: Colors.black54,
-              blurRadius: 18,
+              color: Colors.black38,
+              blurRadius: 12,
               offset: Offset(0, 8),
             ),
           ],
